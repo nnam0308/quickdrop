@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">QuickDrop</string>
+    <string name="screen_title">QuickDrop</string>
+
+    <!-- Navigation & Top Bar -->
+    <string name="nav_receive">Nhận</string>
+    <string name="nav_send">Gửi</string>
+    <string name="nav_settings">Cài đặt</string>
+    <string name="cd_back">Quay lại</string>
+    <string name="cd_help">Trợ giúp</string>
+    <string name="cd_qr_code">Hiện mã QR</string>
+    <string name="cd_device_avatar">Ảnh đại diện thiết bị</string>
+    <string name="cd_visibility_badge">Trạng thái hiển thị</string>
+    <string name="cd_select_files">Chọn tệp muốn chia sẻ</string>
+    <string name="cd_ready_to_receive">Biểu tượng sẵn sàng nhận</string>
+
+    <!-- Common sections -->
+    <string name="section_device_name">Tên thiết bị của bạn khi gửi/nhận</string>
+    <string name="section_shared_with_you">Chia sẻ với bạn</string>
+    <string name="section_send_nearby">Gửi đến các thiết bị ở gần</string>
+
+    <!-- Visibility -->
+    <string name="visibility_temp_everyone">Mọi người trong 10 phút</string>
+    <string name="visibility_always">Luôn hiển thị với mọi người</string>
+    <string name="visibility_your_devices_summary">Các thiết bị của bạn (%1$s)</string>
+    <string name="visibility_hidden">Đang ẩn với thiết bị ở gần</string>
+
+    <!-- Send Screen -->
+    <string name="card_choose_files_title">Chọn tệp muốn chia sẻ</string>
+    <string name="card_choose_files_empty">Chưa chọn tệp nào</string>
+    <string name="action_select">Chọn</string>
+    <string name="action_change">Đổi</string>
+    <string name="action_clear">Xóa</string>
+    <string name="nearby_searching">Đang tìm thiết bị ở gần…</string>
+    <string name="nearby_empty_title">Không thấy thiết bị nào ở gần</string>
+    <string name="nearby_empty_hint">Hãy đảm bảo hai thiết bị dùng chung Wi-Fi, đã bật Bluetooth và đặt hiển thị với Mọi người.</string>
+    <string name="action_retry">Quét lại</string>
+    <string name="device_type_phone">Điện thoại</string>
+    <string name="device_type_tablet">Máy tính bảng</string>
+    <string name="device_type_laptop">Máy tính</string>
+    <string name="device_type_unknown">Thiết bị</string>
+
+    <string name="card_selected_files_title">Các tệp đã chọn</string>
+    <string name="action_clear_files">Xoá tệp</string>
+    <string name="cd_expand_files">Hiện danh sách tệp</string>
+    <string name="cd_collapse_files">Ẩn danh sách tệp</string>
+    <string name="send_status_connecting">Đang kết nối…</string>
+    <string name="send_status_exchanging_keys">Đang xác thực…</string>
+    <string name="send_status_waiting">Đang chờ…</string>
+    <string name="send_status_pin">Mã PIN: %1$s</string>
+    <string name="send_status_sending">Đang gửi…</string>
+    <string name="send_inline_progress">%1$d%% • %2$s/s</string>
+    <string name="send_tap_to_cancel">Chạm để hủy</string>
+
+    <plurals name="selected_items_summary">
+        <item quantity="other">%1$d tệp • %2$s</item>
+    </plurals>
+    <plurals name="selected_items_count">
+        <item quantity="other">%1$d tệp</item>
+    </plurals>
+
+    <!-- Receive Screen -->
+    <string name="ready_to_receive">Sẵn sàng nhận</string>
+    <string name="receiving_hidden_title">Đã tắt hiển thị</string>
+    <string name="receiving_hidden_hint">Chạm vào thẻ thiết bị ở trên để bật hiển thị</string>
+    <string name="turn_on_visibility">Bật hiển thị</string>
+
+    <!-- Picker Sheet -->
+    <string name="picker_title">Chọn nội dung chia sẻ</string>
+    <string name="picker_files">Tệp</string>
+    <string name="picker_files_desc">Chọn nhiều tệp, ảnh hoặc video</string>
+    <string name="picker_folder">Thư mục</string>
+    <string name="picker_folder_desc">Giữ nguyên cấu trúc thư mục con</string>
+    <string name="picker_text_link">Văn bản hoặc liên kết</string>
+    <string name="picker_text_link_desc">Dán văn bản hoặc đường dẫn URL để gửi nhanh</string>
+    <string name="text_dialog_title">Gửi văn bản hoặc liên kết</string>
+    <string name="text_dialog_hint">Nhập nội dung hoặc liên kết https://</string>
+    <string name="action_add">Thêm</string>
+    <string name="action_cancel">Hủy</string>
+
+    <!-- Incoming / Transfer / Completed -->
+    <string name="incoming_title">Yêu cầu chia sẻ đến</string>
+    <string name="incoming_from">%1$s muốn chia sẻ</string>
+    <string name="pin_label">Xác nhận mã PIN</string>
+    <string name="action_accept">Chấp nhận</string>
+    <string name="action_decline">Từ chối</string>
+    <string name="transfer_sending">Đang gửi tới %1$s</string>
+    <string name="transfer_receiving">Đang nhận từ %1$s</string>
+    <string name="transfer_speed_eta">%1$s/s • còn %2$s</string>
+    <string name="transfer_complete_title">Truyền tệp hoàn tất</string>
+    <string name="transfer_complete_sent">Đã gửi tới %1$s</string>
+    <string name="transfer_complete_received">Đã nhận từ %1$s</string>
+    <string name="transfer_checksum_verified">Đã kiểm tra SHA-256</string>
+    <string name="action_open_file">Mở tệp</string>
+    <string name="action_done">Xong</string>
+    <string name="transfer_error_title">Truyền tệp thất bại</string>
+    <string name="action_dismiss">Đóng</string>
+    <string name="no_lan_port_error">Hãy kết nối cùng mạng Wi-Fi hoặc quét mã QR để gửi.</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Cài đặt</string>
+    <string name="settings_account">Tài khoản</string>
+    <string name="account_not_signed_in">Chưa đăng nhập tài khoản</string>
+    <string name="account_microg_subtitle">Đăng nhập qua MicroG RE (app.revanced.android.gms)</string>
+    <string name="account_signed_in_via_microg">Đã đăng nhập qua MicroG RE</string>
+    <string name="action_sign_in">Đăng nhập</string>
+    <string name="action_sign_out">Đăng xuất</string>
+    <string name="action_switch_account">Đổi tài khoản</string>
+    <string name="microg_missing_title">MicroG RE chưa được cài đặt</string>
+    <string name="microg_missing_body">Cần cài đặt MicroG RE (app.revanced.android.gms) để đăng nhập tài khoản.</string>
+    <string name="action_download">Tải xuống</string>
+    <string name="microg_releases_title">Tải xuống MicroG RE</string>
+    <string name="microg_releases_loading">Đang tìm phiên bản mới nhất…</string>
+    <string name="microg_releases_version">Phiên bản %1$s</string>
+    <string name="microg_releases_empty">Không tìm thấy tệp APK trong bản phát hành mới nhất.</string>
+    <string name="microg_releases_error">Không thể tải danh sách phiên bản từ GitHub.</string>
+    <string name="action_open_github">Mở GitHub</string>
+    <string name="microg_signin_failed">Không thể mở trình đăng nhập MicroG RE. Hãy kiểm tra tài khoản trong MicroG RE.</string>
+    <string name="settings_device_name">Tên thiết bị</string>
+    <string name="settings_visibility">Chế độ hiển thị</string>
+    <string name="settings_visibility_hidden">Ẩn</string>
+    <string name="settings_visibility_your_devices">Các thiết bị của bạn</string>
+    <string name="settings_visibility_your_devices_desc">Chỉ những thiết bị đã đăng nhập vào %1$s</string>
+    <string name="settings_visibility_your_devices_signin_hint">Đăng nhập tài khoản để sử dụng chế độ này</string>
+    <string name="settings_visibility_always">Mọi người</string>
+    <string name="settings_visibility_always_desc">Bất cứ ai ở gần</string>
+    <string name="settings_visibility_10min">Mọi người trong 10 phút</string>
+    <string name="settings_visibility_10min_desc">Bất cứ ai ở gần trong 10 phút</string>
+    <string name="settings_save_location">Thư mục lưu</string>
+    <string name="settings_default_downloads">Downloads/QuickDrop (Mặc định)</string>
+    <string name="settings_change_folder">Chọn thư mục</string>
+    <string name="settings_reset_folder">Mặc định</string>
+    <string name="settings_language">Ngôn ngữ</string>
+    <string name="lang_system">Theo hệ thống</string>
+    <string name="lang_en">English</string>
+    <string name="lang_vi">Tiếng Việt</string>
+    <string name="action_save">Lưu</string>
+
+    <!-- Permissions -->
+    <string name="perm_banner_title">Cần cấp quyền tìm thiết bị</string>
+    <string name="perm_banner_body">QuickDrop cần quyền mạng cục bộ, Wi-Fi, Bluetooth và thông báo để tìm thiết bị Quick Share ở gần.</string>
+    <string name="perm_grant_button">Cấp quyền</string>
+    <string name="perm_dialog_title">Cho phép truy cập thiết bị ở gần</string>
+    <string name="perm_dialog_body">QuickDrop hoạt động hoàn toàn cục bộ, KHÔNG dùng Google Play Services. Ứng dụng cần quyền Mạng cục bộ, Wi-Fi gần đây, Bluetooth và Thông báo để tìm thiết bị và nhận tệp.</string>
+    <string name="perm_open_settings">Mở Cài đặt</string>
+
+    <!-- QR Sheet -->
+    <string name="qr_title">Gửi bằng mã QR</string>
+    <string name="qr_subtitle">Cho phép thiết bị QuickDrop khác kết nối trực tiếp qua Wi-Fi LAN.</string>
+    <string name="qr_no_wifi">Hãy kết nối Wi-Fi để tạo mã QR ghép nối cục bộ.</string>
+    <string name="qr_endpoint_label">%1$s • %2$s:%3$d</string>
+
+    <!-- Help Dialog -->
+    <string name="help_title">Giới thiệu QuickDrop</string>
+    <string name="help_body">QuickDrop tương thích khám phá Quick Share và mã hóa UKEY2 mà không cần Google Play Services.\n\n• mDNS qua Wi-Fi LAN (_FC9F5ED42C8A._tcp.)\n• Hỗ trợ tương thích Samsung và Quick Share trên Windows\n• Đánh thức BLE và dự phòng Wi-Fi Direct\n• Tùy chọn đăng nhập tài khoản qua MicroG RE (app.revanced.android.gms)\n• Phông chữ: Google Sans Flex (OFL 1.1, ROND=100).</string>
+    <string name="action_close">Đóng</string>
+
+    <!-- Share Sheet -->
+    <string name="share_sheet_title">Chia sẻ qua QuickDrop</string>
+    <string name="share_sheet_subtitle">Chạm vào thiết bị ở gần để gửi</string>
+    <string name="share_sheet_open_app">Mở QuickDrop</string>
+    <string name="shared_text_title">Văn bản đã chia sẻ</string>
+    <string name="shared_link_title">Liên kết đã chia sẻ</string>
+</resources>

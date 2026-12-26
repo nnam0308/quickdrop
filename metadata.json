@@ -1,0 +1,6 @@
+{
+  "name": "QuickDrop",
+  "description": "GMS-free Quick Share-compatible local file sharing app built with Material 3 Expressive, multi-module architecture, UKEY2 encryption, mDNS/BLE/Wi-Fi Direct discovery, and QR sharing.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
