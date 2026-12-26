@@ -1,9 +1,12 @@
-name: Build QuickDrop APK
+name: Build & Release APK
 
 on:
   push:
     branches: [ "main" ]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -28,8 +31,22 @@ jobs:
       - name: Build Debug APK
         run: ./gradlew assembleDebug
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
+      - name: Get Version and Rename APK
+        id: app_info
+        run: |
+          VERSION=$(grep "versionName" app/build.gradle.kts | cut -d '"' -f 2)
+          CODE=$(grep "versionCode" app/build.gradle.kts | tr -dc '0-9')
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          echo "code=$CODE" >> $GITHUB_OUTPUT
+          mv app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/QuickDrop-v${VERSION}.apk
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
         with:
-          name: QuickDrop-Release
-          path: app/build/outputs/apk/debug/*.apk
+          tag_name: v${{ steps.app_info.outputs.version }}-${{ steps.app_info.outputs.code }}
+          name: QuickDrop v${{ steps.app_info.outputs.version }} (Build ${{ steps.app_info.outputs.code }})
+          body: |
+            Bản dựng tự động từ nhánh `main`.
+            - **Phiên bản:** ${{ steps.app_info.outputs.version }}
+            - **Build Code:** ${{ steps.app_info.outputs.code }}
+          files: app/build/outputs/apk/debug/QuickDrop-v${{ steps.app_info.outputs.version }}.apk
