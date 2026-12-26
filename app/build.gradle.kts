@@ -9,11 +9,11 @@ android {
   compileSdk { version = release(37) { minorApiLevel = 0 } }
 
   defaultConfig {
-    applicationId = "com.aistudio.quickdrop.vqkrmn"
+    applicationId = "com.nnam0308.quickdrop"
     minSdk = 26
     targetSdk = 37
-    versionCode = 1
-    versionName = "1.0"
+    versionCode = 250
+    versionName = "1.0_beta_1"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
