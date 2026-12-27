@@ -1,8 +1,6 @@
 name: Build & Release APK
 
 on:
-  push:
-    branches: [ "main" ]
   workflow_dispatch:
 
 permissions:
@@ -43,23 +41,37 @@ jobs:
           VERSION=$(grep "versionName" app/build.gradle.kts | head -n 1 | cut -d '"' -f 2)
           CODE=$(grep "versionCode" app/build.gradle.kts | head -n 1 | tr -dc '0-9')
           
-          # Dự phòng nếu không đọc được từ gradle
           VERSION=${VERSION:-"1.0.0"}
           CODE=${CODE:-"1"}
           
+          # Chuyển dấu cách thành dấu gạch ngang để làm Tag và tên file không bị lỗi
+          SAFE_VERSION=$(echo "$VERSION" | tr ' ' '-')
+          
+          if [[ "${VERSION,,}" =~ (beta|alpha|rc|dev|preview) ]]; then
+            IS_PRE="true"
+            LABEL=" [Beta]"
+          else
+            IS_PRE="false"
+            LABEL=""
+          fi
+          
           echo "version=$VERSION" >> $GITHUB_OUTPUT
+          echo "safe_version=$SAFE_VERSION" >> $GITHUB_OUTPUT
           echo "code=$CODE" >> $GITHUB_OUTPUT
+          echo "is_pre=$IS_PRE" >> $GITHUB_OUTPUT
+          echo "label=$LABEL" >> $GITHUB_OUTPUT
           
           APK_PATH=$(find app/build/outputs/apk/debug -name "*.apk" | head -n 1)
-          NEW_APK="app/build/outputs/apk/debug/QuickDrop-v${VERSION}-build${{ github.run_number }}.apk"
+          NEW_APK="app/build/outputs/apk/debug/QuickDrop-v${SAFE_VERSION}-build${{ github.run_number }}.apk"
           mv "$APK_PATH" "$NEW_APK"
           echo "apk_path=$NEW_APK" >> $GITHUB_OUTPUT
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ steps.app_info.outputs.version }}-build.${{ github.run_number }}
-          name: QuickDrop v${{ steps.app_info.outputs.version }} (Build #${{ github.run_number }})
+          tag_name: v${{ steps.app_info.outputs.safe_version }}-build.${{ github.run_number }}
+          name: QuickDrop v${{ steps.app_info.outputs.version }}${{ steps.app_info.outputs.label }} (Build #${{ github.run_number }})
+          prerelease: ${{ steps.app_info.outputs.is_pre }}
           body: |
             Bản dựng tự động từ nhánh `main`.
             - **Phiên bản (Version Name):** `${{ steps.app_info.outputs.version }}`
