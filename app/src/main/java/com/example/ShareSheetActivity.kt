@@ -5,29 +5,54 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -41,15 +66,18 @@ import com.example.ui.resolveDeviceTransferStatus
 import com.example.ui.theme.QuickDropTheme
 import com.quickdrop.service.TransferDirection
 import com.quickdrop.service.TransferUiState
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * Translucent Share Sheet entry point registered for ACTION_SEND and ACTION_SEND_MULTIPLE.
- * Opens a device-picker bottom sheet right over the originating app.
+ * Displays a floating rounded card anchored at the bottom with a slide-up animation
+ * matching the style of the incoming transfer confirmation popup.
  */
 class ShareSheetActivity : ComponentActivity() {
     private val viewModel: QuickDropViewModel by viewModels()
 
-    @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -64,76 +92,178 @@ class ShareSheetActivity : ComponentActivity() {
                 val transferState by viewModel.transferState.collectAsStateWithLifecycle()
                 val noLanPortMsg = stringResource(R.string.no_lan_port_error)
 
-                ModalBottomSheet(onDismissRequest = { finish() }) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 20.dp)
-                            .padding(bottom = 28.dp),
+                val scope = rememberCoroutineScope()
+                var visible by remember { mutableStateOf(false) }
+                var isClosing by remember { mutableStateOf(false) }
+
+                val emphasizedDecelerate = remember { CubicBezierEasing(0.05f, 0.7f, 0.1f, 1.0f) }
+                val emphasizedAccelerate = remember { CubicBezierEasing(0.3f, 0.0f, 0.8f, 0.15f) }
+
+                fun dismissWithAnimation(afterClose: () -> Unit = {}) {
+                    if (isClosing) return
+                    isClosing = true
+                    visible = false
+                    scope.launch {
+                        delay(230L)
+                        afterClose()
+                        finish()
+                        @Suppress("DEPRECATION")
+                        overridePendingTransition(0, 0)
+                    }
+                }
+
+                LaunchedEffect(Unit) {
+                    visible = true
+                }
+
+                BackHandler {
+                    dismissWithAnimation()
+                }
+
+                Box(modifier = Modifier.fillMaxSize()) {
+                    AnimatedVisibility(
+                        visible = visible,
+                        enter = fadeIn(animationSpec = tween(220, easing = emphasizedDecelerate)),
+                        exit = fadeOut(animationSpec = tween(200, easing = emphasizedAccelerate)),
                     ) {
-                        Text(
-                            text = stringResource(R.string.share_sheet_title),
-                            style = MaterialTheme.typography.titleLarge,
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(Color.Black.copy(alpha = 0.42f))
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                    onClick = { dismissWithAnimation() },
+                                ),
                         )
-                        Spacer(Modifier.height(4.dp))
-                        val total = items.sumOf { it.sizeBytes }
-                        Text(
-                            text = if (items.isNotEmpty()) {
-                                pluralStringResource(R.plurals.selected_items_summary, items.size, items.size, FormatUtils.formatBytes(total))
-                            } else {
-                                stringResource(R.string.share_sheet_subtitle)
-                            },
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Spacer(Modifier.height(20.dp))
+                    }
 
-                        if (endpoints.isEmpty()) {
+                    AnimatedVisibility(
+                        visible = visible,
+                        enter = slideInVertically(
+                            initialOffsetY = { fullHeight -> fullHeight + 96 },
+                            animationSpec = tween(320, easing = emphasizedDecelerate),
+                        ) + fadeIn(animationSpec = tween(220, easing = emphasizedDecelerate)),
+                        exit = slideOutVertically(
+                            targetOffsetY = { fullHeight -> fullHeight + 96 },
+                            animationSpec = tween(220, easing = emphasizedAccelerate),
+                        ) + fadeOut(animationSpec = tween(180, easing = emphasizedAccelerate)),
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .windowInsetsPadding(WindowInsets.navigationBars)
+                            .padding(horizontal = 16.dp, vertical = 16.dp),
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(28.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainer,
+                            tonalElevation = 6.dp,
+                            shadowElevation = 10.dp,
+                            border = BorderStroke(
+                                width = 1.dp,
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f),
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .widthIn(max = 520.dp)
+                                .testTag("share_sheet_floating_card")
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                    onClick = {},
+                                ),
+                        ) {
                             Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 20.dp, vertical = 20.dp),
                             ) {
-                                if (isDiscovering) {
-                                    LoadingIndicator(modifier = Modifier.size(44.dp))
-                                    Spacer(Modifier.height(10.dp))
-                                    Text(stringResource(R.string.nearby_searching), style = MaterialTheme.typography.bodyMedium)
-                                } else {
-                                    Text(stringResource(R.string.nearby_empty_title), style = MaterialTheme.typography.bodyMedium)
-                                }
-                            }
-                        } else {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(18.dp),
-                                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                            ) {
-                                val currentTransfer = transferState
-                                val isBusySending = currentTransfer is TransferUiState.AwaitingAcceptance ||
-                                    (currentTransfer is TransferUiState.Transferring && currentTransfer.direction == TransferDirection.SENDING)
-                                endpoints.forEach { ep ->
-                                    val status = resolveDeviceTransferStatus(ep, transferState)
-                                    val isActiveItem = status != DeviceTransferStatus.Idle
-                                    NearbyDeviceItem(
-                                        endpoint = ep,
-                                        enabled = items.isNotEmpty() && (!isBusySending || isActiveItem),
-                                        status = status,
-                                        dimmed = isBusySending && !isActiveItem,
-                                        onClick = {
-                                            if (isActiveItem) viewModel.cancelTransfer()
-                                            else viewModel.sendToEndpoint(ep, noLanPortMsg)
-                                        },
-                                    )
-                                }
-                            }
-                        }
+                                Text(
+                                    text = stringResource(R.string.share_sheet_title),
+                                    style = MaterialTheme.typography.titleLarge,
+                                )
+                                Spacer(Modifier.height(4.dp))
+                                val total = items.sumOf { it.sizeBytes }
+                                Text(
+                                    text = if (items.isNotEmpty()) {
+                                        pluralStringResource(
+                                            R.plurals.selected_items_summary,
+                                            items.size,
+                                            items.size,
+                                            FormatUtils.formatBytes(total),
+                                        )
+                                    } else {
+                                        stringResource(R.string.share_sheet_subtitle)
+                                    },
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Spacer(Modifier.height(20.dp))
 
-                        Spacer(Modifier.height(12.dp))
-                        Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
-                            TextButton(
-                                onClick = {
-                                    startActivity(Intent(this@ShareSheetActivity, MainActivity::class.java))
-                                    finish()
-                                },
-                            ) { Text(stringResource(R.string.share_sheet_open_app)) }
+                                if (endpoints.isEmpty()) {
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 20.dp),
+                                    ) {
+                                        if (isDiscovering) {
+                                            LoadingIndicator(modifier = Modifier.size(44.dp))
+                                            Spacer(Modifier.height(10.dp))
+                                            Text(
+                                                stringResource(R.string.nearby_searching),
+                                                style = MaterialTheme.typography.bodyMedium,
+                                            )
+                                        } else {
+                                            Text(
+                                                stringResource(R.string.nearby_empty_title),
+                                                style = MaterialTheme.typography.bodyMedium,
+                                            )
+                                        }
+                                    }
+                                } else {
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(18.dp),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .horizontalScroll(rememberScrollState()),
+                                    ) {
+                                        val currentTransfer = transferState
+                                        val isBusySending = currentTransfer is TransferUiState.AwaitingAcceptance ||
+                                            (currentTransfer is TransferUiState.Transferring && currentTransfer.direction == TransferDirection.SENDING)
+                                        endpoints.forEach { ep ->
+                                            val status = resolveDeviceTransferStatus(ep, transferState)
+                                            val isActiveItem = status != DeviceTransferStatus.Idle
+                                            NearbyDeviceItem(
+                                                endpoint = ep,
+                                                enabled = items.isNotEmpty() && (!isBusySending || isActiveItem),
+                                                status = status,
+                                                dimmed = isBusySending && !isActiveItem,
+                                                onClick = {
+                                                    if (isActiveItem) viewModel.cancelTransfer()
+                                                    else viewModel.sendToEndpoint(ep, noLanPortMsg)
+                                                },
+                                            )
+                                        }
+                                    }
+                                }
+
+                                Spacer(Modifier.height(12.dp))
+                                Row(
+                                    horizontalArrangement = Arrangement.End,
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    TextButton(
+                                        onClick = {
+                                            dismissWithAnimation {
+                                                startActivity(Intent(this@ShareSheetActivity, MainActivity::class.java))
+                                            }
+                                        },
+                                        modifier = Modifier.testTag("share_sheet_open_app_button"),
+                                    ) {
+                                        Text(stringResource(R.string.share_sheet_open_app))
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -147,7 +277,7 @@ class ShareSheetActivity : ComponentActivity() {
                     onOpenFile = { viewModel.openFile(it) },
                     onDismiss = {
                         viewModel.dismissTransferResult()
-                        finish()
+                        dismissWithAnimation()
                     },
                 )
             }

@@ -173,11 +173,18 @@
     <string name="lang_system">Follow system</string>
     <string name="lang_en">English</string>
     <string name="lang_vi">Tiếng Việt</string>
+    <string name="settings_floating_popup">Floating confirmation popup</string>
+    <string name="settings_floating_popup_enabled">Enabled — slides down below the status bar when QuickDrop is in the background or closed.</string>
+    <string name="settings_floating_popup_missing">Allow display over other apps to show the floating confirmation popup when QuickDrop is in the background or closed.</string>
+    <string name="action_allow_overlay">Enable</string>
+    <string name="action_overlay_enabled">Enabled</string>
     <string name="action_save">Save</string>
 
     <!-- Permissions -->
     <string name="perm_banner_title">Permissions needed for discovery</string>
     <string name="perm_banner_body">QuickDrop needs local network, Wi-Fi, Bluetooth, and notification permissions to find nearby Quick Share devices.</string>
+    <string name="overlay_banner_title">Enable floating confirmation popup</string>
+    <string name="overlay_banner_body">Allow display over other apps so incoming requests slide down below the status bar when QuickDrop is closed or in the background.</string>
     <string name="perm_grant_button">Allow</string>
     <string name="perm_dialog_title">Allow nearby access</string>
     <string name="perm_dialog_body">QuickDrop works 100% locally without Google Play Services. It uses Local Network, Nearby Wi-Fi, Bluetooth, and Notifications to discover devices and accept incoming files.</string>

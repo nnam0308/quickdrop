@@ -63,6 +63,8 @@ fun SettingsScreen(
     onPickSaveFolder: () -> Unit,
     onResetSaveFolder: () -> Unit,
     onSelectLanguage: (AppLanguage) -> Unit,
+    canDrawOverlays: Boolean = false,
+    onRequestOverlayPermission: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var nameDraft by remember(settings.deviceName) { mutableStateOf(settings.deviceName) }
@@ -501,6 +503,82 @@ fun SettingsScreen(
                                 .testTag("lang_chip_${lang.name.lowercase()}"),
                         )
                     }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(24.dp))
+
+        Text(
+            text = stringResource(R.string.settings_floating_popup),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(start = 4.dp, bottom = 10.dp),
+        )
+
+        Surface(
+            shape = RoundedCornerShape(28.dp),
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("settings_floating_popup_card"),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 18.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primaryContainer),
+                    ) {
+                        SymbolIcon(
+                            symbol = if (canDrawOverlays) MaterialSymbols.CHECK_CIRCLE else MaterialSymbols.OPEN_IN_NEW,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            size = 22.dp,
+                        )
+                    }
+                    Spacer(Modifier.width(14.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.settings_floating_popup),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = stringResource(
+                                if (canDrawOverlays) R.string.settings_floating_popup_enabled
+                                else R.string.settings_floating_popup_missing
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(14.dp))
+
+                OutlinedButton(
+                    onClick = onRequestOverlayPermission,
+                    modifier = Modifier
+                        .defaultMinSize(minHeight = 48.dp)
+                        .testTag("settings_overlay_permission_button"),
+                ) {
+                    Text(
+                        stringResource(
+                            if (canDrawOverlays) R.string.action_overlay_enabled
+                            else R.string.action_allow_overlay
+                        )
+                    )
                 }
             }
         }

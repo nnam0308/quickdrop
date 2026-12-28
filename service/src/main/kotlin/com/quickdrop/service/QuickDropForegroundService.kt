@@ -171,7 +171,9 @@ class QuickDropForegroundService : Service() {
 
                 // 1. Read ConnectionRequest
                 val reqBytes = LengthPrefixedFrameIo.readFrame(input)
-                val (senderName, senderDeviceType) = extractSenderInfo(reqBytes)
+                val senderInfo = extractSenderInfo(reqBytes)
+                val senderName = senderInfo.name
+                val senderDeviceType = senderInfo.deviceType
                 Log.i("QuickDropProto", "Inbound ConnectionRequest from $senderName ($senderDeviceType)")
 
                 // 2. UKEY2 handshake (Server side)
@@ -296,13 +298,13 @@ class QuickDropForegroundService : Service() {
                     texts = finalIntro.texts,
                 )
 
-                var activeOffer: TransferOffer? = offer
+                val activeOffer: TransferOffer = offer
+                val settings = prefs.settingsFlow.first()
+                val isSameAccount = senderInfo.rawEndpointInfo?.let {
+                    EndpointInfoCodec.matchesAccountEmail(it, settings.signedInEmail)
+                } == true
 
-                // 5. Ask user via inline Receive card / UI AND high-priority notification,
-                // while keeping the socket alive for sender KeepAlive / Disconnection frames.
                 QuickDropTransferController.resetCancel()
-                QuickDropTransferController.postState(TransferUiState.IncomingRequest(offer))
-                showIncomingOfferNotification(offer)
 
                 val frameChannel = Channel<ByteArray>(Channel.UNLIMITED)
                 val readerJob = serviceScope.launch {
@@ -316,75 +318,103 @@ class QuickDropForegroundService : Service() {
                 }
 
                 try {
-                    val decisionDeferred = QuickDropTransferController.awaitIncomingDecision()
-                    var cancelledBySender = false
-                    while (!decisionDeferred.isCompleted) {
-                        val shouldBreak = select<Boolean> {
-                            decisionDeferred.onAwait { false }
-                            frameChannel.onReceiveCatching { res ->
-                                val plain = res.getOrNull()
-                                if (plain == null) {
-                                    cancelledBySender = true
-                                    true
-                                } else if (QuickShareFrames.isKeepAliveRequest(plain)) {
-                                    runCatching {
-                                        LengthPrefixedFrameIo.writeFrame(
-                                            output,
-                                            cipher.encrypt(QuickShareFrames.encodeKeepAlive(true))
-                                        )
-                                        output.flush()
-                                    }
-                                    false
-                                } else if (QuickShareFrames.decodeFrameType(plain) == QuickShareFrames.FRAME_DISCONNECTION) {
-                                    val disc = QuickShareFrames.decodeDisconnection(plain)
-                                    if (disc?.requestSafeToDisconnect == true) {
+                    if (isSameAccount) {
+                        Log.i("QuickDropProto", "Auto-accepting inbound transfer from same account ($senderName)")
+                        cancelTransferNotification()
+                        sendBytesPayload(QuickShareFrames.encodeConnectionResponseShare(true))
+                        val initialReceiving = TransferUiState.Transferring(
+                            direction = TransferDirection.RECEIVING,
+                            peerName = senderName,
+                            peerDeviceType = senderDeviceType,
+                            currentFileName = offer.files.firstOrNull()?.name ?: "",
+                            completedBytes = 0L,
+                            totalBytes = offer.totalBytes.coerceAtLeast(1L),
+                            bytesPerSecond = 0L,
+                            etaSeconds = 0L,
+                            filesCompleted = 0,
+                            totalFiles = offer.itemCount.coerceAtLeast(1),
+                            offer = activeOffer,
+                        )
+                        QuickDropTransferController.postState(initialReceiving)
+                        showProgressNotification(initialReceiving)
+                    } else {
+                        // 5. Ask user via inline Receive card (foreground) or floating popup below status bar
+                        // (background / closed from recents), while keeping the socket alive for KeepAlive / Disconnection.
+                        QuickDropTransferController.postState(TransferUiState.IncomingRequest(offer))
+                        if (!IncomingOfferOverlayBridge.isAppInForeground) {
+                            IncomingOfferOverlayBridge.onShowIncomingOffer?.invoke(offer)
+                        }
+
+                        val decisionDeferred = QuickDropTransferController.awaitIncomingDecision()
+                        var cancelledBySender = false
+                        while (!decisionDeferred.isCompleted) {
+                            val shouldBreak = select<Boolean> {
+                                decisionDeferred.onAwait { false }
+                                frameChannel.onReceiveCatching { res ->
+                                    val plain = res.getOrNull()
+                                    if (plain == null) {
+                                        cancelledBySender = true
+                                        true
+                                    } else if (QuickShareFrames.isKeepAliveRequest(plain)) {
                                         runCatching {
                                             LengthPrefixedFrameIo.writeFrame(
                                                 output,
-                                                cipher.encrypt(
-                                                    QuickShareFrames.encodeDisconnection(
-                                                        requestSafeToDisconnect = false,
-                                                        ackSafeToDisconnect = true,
-                                                    )
-                                                )
+                                                cipher.encrypt(QuickShareFrames.encodeKeepAlive(true))
                                             )
                                             output.flush()
                                         }
+                                        false
+                                    } else if (QuickShareFrames.decodeFrameType(plain) == QuickShareFrames.FRAME_DISCONNECTION) {
+                                        val disc = QuickShareFrames.decodeDisconnection(plain)
+                                        if (disc?.requestSafeToDisconnect == true) {
+                                            runCatching {
+                                                LengthPrefixedFrameIo.writeFrame(
+                                                    output,
+                                                    cipher.encrypt(
+                                                        QuickShareFrames.encodeDisconnection(
+                                                            requestSafeToDisconnect = false,
+                                                            ackSafeToDisconnect = true,
+                                                        )
+                                                    )
+                                                )
+                                                output.flush()
+                                            }
+                                        }
+                                        cancelledBySender = true
+                                        true
+                                    } else {
+                                        false
                                     }
-                                    cancelledBySender = true
-                                    true
-                                } else {
-                                    false
                                 }
                             }
+                            if (shouldBreak) break
                         }
-                        if (shouldBreak) break
-                    }
 
-                    if (cancelledBySender) {
+                        if (cancelledBySender) {
+                            cancelTransferNotification()
+                            QuickDropTransferController.postState(
+                                TransferUiState.IncomingDeclined(offer, cancelledBySender = true)
+                            )
+                            return@runCatching
+                        }
+
+                        val accepted = decisionDeferred.await()
                         cancelTransferNotification()
-                        QuickDropTransferController.postState(
-                            TransferUiState.IncomingDeclined(offer, cancelledBySender = true)
-                        )
-                        return@runCatching
-                    }
-
-                    val accepted = decisionDeferred.await()
-                    cancelTransferNotification()
-                    if (!accepted) {
-                        runCatching {
-                            sendBytesPayload(QuickShareFrames.encodeConnectionResponseShare(false))
+                        if (!accepted) {
+                            IncomingOfferOverlayBridge.onDismissIncomingOffer?.invoke()
+                            runCatching {
+                                sendBytesPayload(QuickShareFrames.encodeConnectionResponseShare(false))
+                            }
+                            QuickDropTransferController.postState(
+                                TransferUiState.IncomingDeclined(offer, cancelledBySender = false)
+                            )
+                            return@runCatching
                         }
-                        QuickDropTransferController.postState(
-                            TransferUiState.IncomingDeclined(offer, cancelledBySender = false)
-                        )
-                        return@runCatching
-                    }
 
-                    sendBytesPayload(QuickShareFrames.encodeConnectionResponseShare(true))
+                        sendBytesPayload(QuickShareFrames.encodeConnectionResponseShare(true))
+                    }
 
                     // 6. Receive PayloadTransfer chunks & persist via MediaStore / SAF
-                    val settings = prefs.settingsFlow.first()
                     val fileMap = finalIntro.files.associateBy { it.payloadId }
                     val textMap = finalIntro.texts.associateBy { it.payloadId }
                     val expectedCount = finalIntro.files.size + finalIntro.texts.size
@@ -529,7 +559,13 @@ class QuickDropForegroundService : Service() {
         }
     }
 
-    private fun extractSenderInfo(rawConnectionRequest: ByteArray): Pair<String, DeviceType> =
+    private data class SenderInfo(
+        val name: String,
+        val deviceType: DeviceType,
+        val rawEndpointInfo: ByteArray?,
+    )
+
+    private fun extractSenderInfo(rawConnectionRequest: ByteArray): SenderInfo =
         runCatching {
             val top = com.quickdrop.protocol.ProtobufReader(rawConnectionRequest).readFieldMap()
             val v1 = com.quickdrop.protocol.ProtobufReader(top[2]!!.first().bytesValue).readFieldMap()
@@ -539,8 +575,8 @@ class QuickDropForegroundService : Service() {
             val legacyName = req[2]?.firstOrNull()?.asString()?.takeIf { it.isNotBlank() }
             val name = decoded?.displayName?.takeIf { it.isNotBlank() } ?: legacyName ?: "Nearby device"
             val type = decoded?.deviceType?.takeIf { it != DeviceType.UNKNOWN } ?: DeviceType.PHONE
-            name to type
-        }.getOrDefault("Nearby device" to DeviceType.PHONE)
+            SenderInfo(name = name, deviceType = type, rawEndpointInfo = rawEndpointInfo)
+        }.getOrDefault(SenderInfo(name = "Nearby device", deviceType = DeviceType.PHONE, rawEndpointInfo = null))
 
     private fun refreshAdvertisingIfRunning() {
         val port = serverSocket?.localPort ?: return
@@ -575,6 +611,7 @@ class QuickDropForegroundService : Service() {
     }
 
     override fun onDestroy() {
+        IncomingOfferOverlayBridge.onDismissIncomingOffer?.invoke()
         stopListening()
         serviceScope.cancel()
         super.onDestroy()
@@ -608,34 +645,6 @@ class QuickDropForegroundService : Service() {
             .setOngoing(true)
             .addAction(0, "Stop", stopIntent)
             .build()
-    }
-
-    private fun showIncomingOfferNotification(offer: TransferOffer) {
-        val nm = getSystemService(NotificationManager::class.java) ?: return
-        val smallIconRes = resources.getIdentifier("ic_stat_quickdrop", "drawable", packageName)
-            .takeIf { it != 0 } ?: android.R.drawable.stat_sys_download
-        val acceptPi = PendingIntent.getService(
-            this,
-            10,
-            Intent(this, QuickDropForegroundService::class.java).setAction(ACTION_ACCEPT),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
-        val rejectPi = PendingIntent.getService(
-            this,
-            11,
-            Intent(this, QuickDropForegroundService::class.java).setAction(ACTION_REJECT),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
-        val notif = NotificationCompat.Builder(this, CHANNEL_TRANSFER)
-            .setSmallIcon(smallIconRes)
-            .setContentTitle("${offer.senderName} • PIN ${offer.pinCode}")
-            .setContentText("${offer.itemCount} item(s)")
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .addAction(0, "Accept", acceptPi)
-            .addAction(0, "Decline", rejectPi)
-            .setAutoCancel(true)
-            .build()
-        nm.notify(NOTIF_TRANSFER_ID, notif)
     }
 
     private fun showProgressNotification(state: TransferUiState.Transferring) {

@@ -261,6 +261,7 @@ class QuickDropViewModel(application: Application) : AndroidViewModel(applicatio
                 target = endpoint,
                 senderDeviceName = settings.value.deviceName,
                 items = items,
+                senderEmail = settings.value.signedInEmail,
                 onAwaitingAcceptance = { pin, stage ->
                     QuickDropTransferController.postState(
                         TransferUiState.AwaitingAcceptance(

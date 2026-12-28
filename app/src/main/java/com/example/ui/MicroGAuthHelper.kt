@@ -60,6 +60,63 @@ object MicroGAuthHelper {
         )
     }
 
+    /**
+     * Resolves an Intent that opens the Google Account management screen directly inside microG RE
+     * (`app.revanced.android.gms`), falling back to microG RE's main Settings activity if no
+     * dedicated Accounts activity is exported. Returns `null` if microG RE is not installed.
+     */
+    fun buildManageAccountIntent(context: Context, signedInEmail: String? = null): Intent? {
+        if (!isMicroGReInstalled(context)) return null
+        val pm = context.packageManager
+
+        val exportedActivities = runCatching {
+            val flags = PackageManager.GET_ACTIVITIES
+            val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                pm.getPackageInfo(MICROG_RE_PACKAGE, PackageManager.PackageInfoFlags.of(flags.toLong()))
+            } else {
+                @Suppress("DEPRECATION")
+                pm.getPackageInfo(MICROG_RE_PACKAGE, flags)
+            }
+            info.activities.orEmpty().filter { it.exported }
+        }.getOrDefault(emptyList())
+
+        val preferredAccountActivity = exportedActivities
+            .firstOrNull { act ->
+                val lower = act.name.lowercase()
+                (lower.endsWith(".accountsactivity") ||
+                    lower.endsWith(".googleaccountsactivity") ||
+                    lower.endsWith(".accountactivity") ||
+                    lower.endsWith(".manageaccountsactivity"))
+            }
+            ?: exportedActivities.firstOrNull { act ->
+                val lower = act.name.lowercase()
+                lower.contains("account") &&
+                    !lower.contains("login") &&
+                    !lower.contains("add") &&
+                    !lower.contains("webview") &&
+                    !lower.contains("oauth") &&
+                    !lower.contains("consent") &&
+                    !lower.contains("askpermission") &&
+                    !lower.contains("settings")
+            }
+
+        if (preferredAccountActivity != null) {
+            return Intent().apply {
+                setClassName(MICROG_RE_PACKAGE, preferredAccountActivity.name)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                if (!signedInEmail.isNullOrBlank()) {
+                    putExtra("account_name", signedInEmail)
+                    putExtra("extra.accountName", signedInEmail)
+                }
+            }
+        }
+
+        // Fallback: open microG RE Settings directly (where Google Accounts management lives)
+        return pm.getLaunchIntentForPackage(MICROG_RE_PACKAGE)?.apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+    }
+
     suspend fun fetchLatestMicroGRelease(): Result<MicroGReleaseInfo> = withContext(Dispatchers.IO) {
         runCatching {
             val latestJson = runCatching { JSONObject(httpGet(API_LATEST_URL)) }.getOrNull()

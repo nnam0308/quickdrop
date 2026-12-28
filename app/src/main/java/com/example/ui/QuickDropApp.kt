@@ -46,6 +46,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,6 +61,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.quickdrop.protocol.VisibilityMode
@@ -91,12 +95,58 @@ fun QuickDropApp(
     var showSignInErrorDialog by remember { mutableStateOf(false) }
     var showProfileDialog by remember { mutableStateOf(false) }
     var pendingYourDevicesAfterSignIn by remember { mutableStateOf(false) }
+    var canDrawOverlays by remember { mutableStateOf(Settings.canDrawOverlays(context)) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                canDrawOverlays = Settings.canDrawOverlays(context)
+                viewModel.refreshPermissions()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    fun openOverlayPermissionSettings() {
+        runCatching {
+            val intent = Intent(
+                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                Uri.parse("package:${context.packageName}"),
+            )
+            context.startActivity(intent)
+        }.onFailure {
+            runCatching {
+                context.startActivity(
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                        data = Uri.fromParts("package", context.packageName, null)
+                    }
+                )
+            }
+        }
+    }
 
     fun openManageGoogleAccount() {
+        if (!MicroGAuthHelper.isMicroGReInstalled(context)) {
+            showMicroGMissingDialog = true
+            return
+        }
+        val intent = MicroGAuthHelper.buildManageAccountIntent(context, settings.signedInEmail)
+        if (intent == null) {
+            showMicroGMissingDialog = true
+            return
+        }
         runCatching {
-            context.startActivity(
-                Intent(Intent.ACTION_VIEW, Uri.parse("https://myaccount.google.com/"))
-            )
+            context.startActivity(intent)
+        }.onFailure {
+            val fallback = context.packageManager.getLaunchIntentForPackage(MicroGAuthHelper.MICROG_RE_PACKAGE)
+            if (fallback != null) {
+                runCatching { context.startActivity(fallback) }
+                    .onFailure { showSignInErrorDialog = true }
+            } else {
+                showSignInErrorDialog = true
+            }
         }
     }
 
@@ -392,6 +442,44 @@ fun QuickDropApp(
                             }
                         }
 
+                        // Soft overlay banner if floating popup permission is not granted yet
+                        if (!canDrawOverlays) {
+                            Surface(
+                                shape = RoundedCornerShape(22.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp)
+                                    .padding(bottom = 14.dp)
+                                    .testTag("overlay_permission_banner"),
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = stringResource(R.string.overlay_banner_title),
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                        )
+                                        Text(
+                                            text = stringResource(R.string.overlay_banner_body),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                    Spacer(Modifier.width(8.dp))
+                                    TextButton(
+                                        onClick = { openOverlayPermissionSettings() },
+                                        modifier = Modifier.testTag("overlay_permission_banner_allow"),
+                                    ) {
+                                        Text(stringResource(R.string.action_allow_overlay))
+                                    }
+                                }
+                            }
+                        }
+
                         Spacer(Modifier.height(6.dp))
 
                         AnimatedContent(
@@ -456,6 +544,8 @@ fun QuickDropApp(
                                     onPickSaveFolder = { saveFolderPicker.launch(null) },
                                     onResetSaveFolder = { viewModel.updateSaveDirectory(null) },
                                     onSelectLanguage = { viewModel.updateLanguage(it) },
+                                    canDrawOverlays = canDrawOverlays,
+                                    onRequestOverlayPermission = { openOverlayPermissionSettings() },
                                 )
                             }
                         }

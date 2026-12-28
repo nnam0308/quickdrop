@@ -79,6 +79,7 @@ object QuickShareFrames {
         endpointName: String,
         deviceType: DeviceType = DeviceType.PHONE,
         nonce: Int = random.nextInt(Int.MAX_VALUE),
+        endpointInfoSalt: ByteArray? = null,
     ): ByteArray = ProtobufWriter.write {
         writeEnum(1, 1) // version = V1
         writeMessage(2) { // v1
@@ -88,7 +89,15 @@ object QuickShareFrames {
                 writeString(2, endpointName)
                 writeInt32(4, nonce, writeDefault = true)
                 writeEnum(5, MEDIUM_WIFI_LAN)
-                writeBytes(6, EndpointInfoCodec.encodeRawEndpointInfo(endpointName, deviceType, visible = true))
+                writeBytes(
+                    6,
+                    EndpointInfoCodec.encodeRawEndpointInfo(
+                        displayName = endpointName,
+                        deviceType = deviceType,
+                        visible = true,
+                        randomBytes = endpointInfoSalt,
+                    )
+                )
                 writeInt32(8, 5000, writeDefault = true) // keep_alive_interval_millis
                 writeInt32(9, 30000, writeDefault = true) // keep_alive_timeout_millis
             }

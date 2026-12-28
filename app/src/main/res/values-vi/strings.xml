@@ -165,11 +165,18 @@
     <string name="lang_system">Theo hệ thống</string>
     <string name="lang_en">English</string>
     <string name="lang_vi">Tiếng Việt</string>
+    <string name="settings_floating_popup">Popup xác nhận nổi</string>
+    <string name="settings_floating_popup_enabled">Đã bật — trượt xuống dưới thanh trạng thái khi QuickDrop chạy nền hoặc đã đóng đa nhiệm.</string>
+    <string name="settings_floating_popup_missing">Cho phép hiển thị trên ứng dụng khác để hiện popup xác nhận nổi khi QuickDrop chạy nền hoặc đã đóng đa nhiệm.</string>
+    <string name="action_allow_overlay">Bật</string>
+    <string name="action_overlay_enabled">Đã bật</string>
     <string name="action_save">Lưu</string>
 
     <!-- Permissions -->
     <string name="perm_banner_title">Cần cấp quyền tìm thiết bị</string>
     <string name="perm_banner_body">QuickDrop cần quyền mạng cục bộ, Wi-Fi, Bluetooth và thông báo để tìm thiết bị Quick Share ở gần.</string>
+    <string name="overlay_banner_title">Bật popup xác nhận nổi</string>
+    <string name="overlay_banner_body">Cho phép hiển thị trên ứng dụng khác để popup xác nhận trượt xuống dưới thanh trạng thái khi app chạy nền hoặc đã đóng đa nhiệm.</string>
     <string name="perm_grant_button">Cấp quyền</string>
     <string name="perm_dialog_title">Cho phép truy cập thiết bị ở gần</string>
     <string name="perm_dialog_body">QuickDrop hoạt động hoàn toàn cục bộ, KHÔNG dùng Google Play Services. Ứng dụng cần quyền Mạng cục bộ, Wi-Fi gần đây, Bluetooth và Thông báo để tìm thiết bị và nhận tệp.</string>

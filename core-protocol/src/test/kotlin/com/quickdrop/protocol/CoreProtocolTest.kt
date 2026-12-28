@@ -474,4 +474,35 @@ class CoreProtocolTest {
         assertEquals(null, MdnsWireCodec.parseResponse(query))
         assertEquals(null, MdnsWireCodec.parseResponse(byteArrayOf(1, 2, 3)))
     }
+
+    @Test
+    fun `EndpointInfoCodec account salt matches same normalized email and rejects mismatches or blanks`() {
+        val salt = EndpointInfoCodec.encodeAccountSalt("  User@Example.COM ")
+        assertNotNull(salt)
+        assertEquals(16, salt!!.size)
+        assertArrayEquals(salt, EndpointInfoCodec.encodeAccountSalt("user@example.com"))
+        assertEquals(null, EndpointInfoCodec.encodeAccountSalt(null))
+        assertEquals(null, EndpointInfoCodec.encodeAccountSalt("   "))
+
+        val reqWithEmail = QuickShareFrames.encodeConnectionRequest(
+            endpointId = "QD01",
+            endpointName = "QuickDrop A",
+            deviceType = DeviceType.PHONE,
+            endpointInfoSalt = salt,
+        )
+        val reqTop = ProtobufReader(reqWithEmail).readFieldMap()
+        val reqV1 = ProtobufReader(reqTop[2]!!.first().bytesValue).readFieldMap()
+        val reqMsg = ProtobufReader(reqV1[2]!!.first().bytesValue).readFieldMap()
+        val rawInfo = reqMsg[6]!!.first().bytesValue
+
+        assertTrue(EndpointInfoCodec.matchesAccountEmail(rawInfo, "user@example.com"))
+        assertTrue(EndpointInfoCodec.matchesAccountEmail(rawInfo, " USER@example.com\n"))
+        assertTrue(!EndpointInfoCodec.matchesAccountEmail(rawInfo, "other@example.com"))
+        assertTrue(!EndpointInfoCodec.matchesAccountEmail(rawInfo, null))
+        assertTrue(!EndpointInfoCodec.matchesAccountEmail(rawInfo, ""))
+
+        // Random-salt request must never match a signed-in email
+        val randomRaw = EndpointInfoCodec.encodeRawEndpointInfo("Stranger", DeviceType.PHONE, visible = true)
+        assertTrue(!EndpointInfoCodec.matchesAccountEmail(randomRaw, "user@example.com"))
+    }
 }
