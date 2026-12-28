@@ -171,8 +171,13 @@ class QuickDropViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun refreshPermissions() {
+        val wasBtEnabled = _isBluetoothEnabled.value
+        val nowBtEnabled = container.bleManager.isBluetoothEnabled()
         _missingPermissions.value = PermissionHelper.missingPermissions(app, PermissionHelper.allRequiredPermissions())
-        _isBluetoothEnabled.value = container.bleManager.isBluetoothEnabled()
+        _isBluetoothEnabled.value = nowBtEnabled
+        if (!wasBtEnabled && nowBtEnabled && QuickDropForegroundService.activeEndpointId != null) {
+            QuickDropForegroundService.refreshAdvertising(app)
+        }
     }
 
     fun startDiscovery() {

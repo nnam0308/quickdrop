@@ -112,9 +112,9 @@ object QuickShareFrames {
     )
 
     /**
-     * Exact `offline_wire_formats.proto` `ConnectionResponseFrame` layout:
-     * 1: status (0 = STATUS_OK), 3: response (ACCEPT = 1), 4: os_info (ANDROID = 2),
-     * 5: multiplex_socket_bitmask (0), 7: safe_to_disconnect_version (1).
+     * Exact `offline_wire_formats.proto` `ConnectionResponseFrame` layout compatible with both:
+     * - Samsung Quick Share (One UI 7/8+): `os_info.type = ANDROID`, `multiplex_socket_bitmask = 0`, `safe_to_disconnect_version = 1`
+     * - Google Quick Share (Pixel, Vivo, Oppo, Xiaomi, etc.): `status = 0`, `response = ACCEPT`, `os_info.type = ANDROID`, `safe_to_disconnect_version = 1`
      */
     fun encodeConnectionResponse(
         accepted: Boolean = true,
@@ -280,8 +280,10 @@ object QuickShareFrames {
             val intro = ProtobufReader(introBytes).readFieldMap()
             val files = intro[1].orEmpty().map { f ->
                 val m = f.asMessage().readFieldMap()
+                val f3 = m[3]?.firstOrNull()?.asLong()?.takeIf { it != 0L }
+                val f6 = m[6]?.firstOrNull()?.asLong()?.takeIf { it != 0L }
                 ShareFileMeta(
-                    payloadId = m[3]?.firstOrNull()?.asLong() ?: m[6]?.firstOrNull()?.asLong() ?: 0L,
+                    payloadId = f3 ?: f6 ?: 0L,
                     name = m[1]?.firstOrNull()?.asString().orEmpty(),
                     sizeBytes = m[4]?.firstOrNull()?.asLong() ?: 0L,
                     mimeType = m[5]?.firstOrNull()?.asString().orEmpty().ifBlank { "application/octet-stream" },

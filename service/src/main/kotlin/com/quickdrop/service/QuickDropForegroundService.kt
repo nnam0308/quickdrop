@@ -115,7 +115,10 @@ class QuickDropForegroundService : Service() {
     }
 
     private fun startListeningIfNeeded() {
-        if (serverJob?.isActive == true) return
+        if (serverJob?.isActive == true) {
+            ensureAdvertisingAlive()
+            return
+        }
         serverJob = serviceScope.launch {
             val settings = prefs.settingsFlow.first()
             if (!settings.isCurrentlyVisible) {
@@ -179,7 +182,8 @@ class QuickDropForegroundService : Service() {
                 val senderInfo = extractSenderInfo(reqBytes)
                 val senderName = senderInfo.name
                 val senderDeviceType = senderInfo.deviceType
-                Log.i("QuickDropProto", "Inbound ConnectionRequest from $senderName ($senderDeviceType)")
+                val stackLabel = if (senderInfo.isSamsung) "Samsung Quick Share" else "Google Quick Share"
+                Log.i("QuickDropProto", "Inbound ConnectionRequest from $senderName ($senderDeviceType, stack=$stackLabel)")
 
                 // 2. UKEY2 handshake (Server side)
                 val handshake = Ukey2Crypto.HandshakeSession(isClient = false)
@@ -191,7 +195,8 @@ class QuickDropForegroundService : Service() {
                 val sessionKeys = handshake.handleClientFinish(clientFinish)
                 Log.i("QuickDropProto", "Inbound UKEY2 complete (PIN=${sessionKeys.authPin4Digits})")
 
-                // 3. Respond with Samsung-compatible ConnectionResponseFrame, then read client's ConnectionResponseFrame
+                // 3. Respond with dual Samsung-compatible + Google Quick Share (Pixel, Vivo, Oppo, Xiaomi)
+                // ConnectionResponseFrame, then read client's ConnectionResponseFrame.
                 LengthPrefixedFrameIo.writeFrame(
                     output,
                     QuickShareFrames.encodeConnectionResponse(
@@ -201,10 +206,24 @@ class QuickDropForegroundService : Service() {
                         safeToDisconnectVersion = QuickShareFrames.SAFE_TO_DISCONNECT_VERSION,
                     )
                 )
+                output.flush()
                 val clientConnRespRaw = LengthPrefixedFrameIo.readFrame(input)
                 val clientConnResp = QuickShareFrames.decodeConnectionResponse(clientConnRespRaw)
-                if (clientConnResp != null && !clientConnResp.accepted) {
-                    error("Connection rejected by $senderName")
+                val pendingFirstEncryptedFrame: ByteArray? = if (clientConnResp != null) {
+                    Log.i(
+                        "QuickDropProto",
+                        "Inbound client ConnectionResponse ($stackLabel): accepted=${clientConnResp.accepted}, " +
+                            "os=${clientConnResp.osType}, multiplex=${clientConnResp.multiplexSocketBitmask}, " +
+                            "safeDisconnect=${clientConnResp.safeToDisconnectVersion}"
+                    )
+                    if (!clientConnResp.accepted) {
+                        error("Connection rejected by $senderName")
+                    }
+                    null
+                } else {
+                    // Some Google Quick Share peers proceed straight to encrypted frames without echoing ConnectionResponse.
+                    Log.i("QuickDropProto", "No plaintext ConnectionResponse from $senderName ($stackLabel); treating frame as encrypted")
+                    clientConnRespRaw
                 }
 
                 val cipher = sessionKeys.createCipher()
@@ -217,10 +236,15 @@ class QuickDropForegroundService : Service() {
                     output.flush()
                 }
 
-                // 4. Exchange PairedKeyEncryption / PairedKeyResult wrapped in PayloadTransferFrame(BYTES) until IntroductionFrame arrives
+                // 4. Exchange PairedKeyEncryption / PairedKeyResult wrapped in PayloadTransferFrame(BYTES) until IntroductionFrame arrives.
+                // Always ensure both frames are sent before responding to IntroductionFrame for Samsung & Google Quick Share.
                 var intro: QuickShareFrames.DecodedIntroduction? = null
                 var sentPairedKeyEncryption = false
                 var sentPairedKeyResult = false
+                sendBytesPayload(QuickShareFrames.encodePairedKeyEncryption())
+                sentPairedKeyEncryption = true
+
+                var queuedEncryptedFrame: ByteArray? = pendingFirstEncryptedFrame
                 val pendingBytes = mutableMapOf<Long, ByteArrayOutputStream>()
                 val handshakeDeadlineMs = System.currentTimeMillis() + 30_000L
                 while (intro == null) {
@@ -229,7 +253,9 @@ class QuickDropForegroundService : Service() {
                         error("Timed out waiting for IntroductionFrame from $senderName")
                     }
                     sock.soTimeout = remaining.coerceIn(1_000L, 30_000L).toInt()
-                    val plain = cipher.decrypt(LengthPrefixedFrameIo.readFrame(input))
+                    val rawFrame = queuedEncryptedFrame ?: LengthPrefixedFrameIo.readFrame(input)
+                    queuedEncryptedFrame = null
+                    val plain = cipher.decrypt(rawFrame)
                     if (QuickShareFrames.isKeepAliveRequest(plain)) {
                         LengthPrefixedFrameIo.writeFrame(output, cipher.encrypt(QuickShareFrames.encodeKeepAlive(true)))
                         output.flush()
@@ -254,6 +280,11 @@ class QuickDropForegroundService : Service() {
                         }
                         error("Sender $senderName disconnected before IntroductionFrame")
                     }
+                    if (outerType == QuickShareFrames.FRAME_KEEP_ALIVE ||
+                        outerType == QuickShareFrames.FRAME_BANDWIDTH_UPGRADE
+                    ) {
+                        continue
+                    }
                     val chunk = QuickShareFrames.decodePayloadTransferFrame(plain)
                     if (chunk != null && chunk.payloadType == QuickShareFrames.PAYLOAD_TYPE_BYTES) {
                         val buf = pendingBytes.getOrPut(chunk.payloadId) { ByteArrayOutputStream() }
@@ -264,7 +295,7 @@ class QuickDropForegroundService : Service() {
                                 QuickShareFrames.SHARE_FRAME_PAIRED_KEY_ENCRYPTION -> {
                                     val summary = QuickShareFrames.decodePairedKeyEncryptionSummary(fullFrame)
                                     val sizes = QuickShareFrames.decodePairedKeyEncryptionSizes(fullFrame)
-                                    Log.i("QuickDropProto", "Inbound PairedKeyEncryption (pke=$summary, field1=${sizes?.first}, field2=${sizes?.second})")
+                                    Log.i("QuickDropProto", "Inbound PairedKeyEncryption ($stackLabel, pke=$summary, field1=${sizes?.first}, field2=${sizes?.second})")
                                     if (!sentPairedKeyEncryption) {
                                         sendBytesPayload(QuickShareFrames.encodePairedKeyEncryption())
                                         sentPairedKeyEncryption = true
@@ -276,15 +307,30 @@ class QuickDropForegroundService : Service() {
                                 }
                                 QuickShareFrames.SHARE_FRAME_PAIRED_KEY_RESULT -> {
                                     val status = QuickShareFrames.decodePairedKeyResultStatus(fullFrame)
-                                    Log.i("QuickDropProto", "Inbound PairedKeyResult (status=$status)")
+                                    Log.i("QuickDropProto", "Inbound PairedKeyResult ($stackLabel, status=$status)")
+                                    if (!sentPairedKeyEncryption) {
+                                        sendBytesPayload(QuickShareFrames.encodePairedKeyEncryption())
+                                        sentPairedKeyEncryption = true
+                                    }
                                     if (!sentPairedKeyResult) {
                                         sendBytesPayload(QuickShareFrames.encodePairedKeyResult())
                                         sentPairedKeyResult = true
                                     }
                                 }
                                 QuickShareFrames.SHARE_FRAME_INTRODUCTION -> {
+                                    if (!sentPairedKeyEncryption) {
+                                        sendBytesPayload(QuickShareFrames.encodePairedKeyEncryption())
+                                        sentPairedKeyEncryption = true
+                                    }
+                                    if (!sentPairedKeyResult) {
+                                        sendBytesPayload(QuickShareFrames.encodePairedKeyResult())
+                                        sentPairedKeyResult = true
+                                    }
                                     intro = QuickShareFrames.decodeIntroductionFrame(fullFrame)
-                                    Log.i("QuickDropProto", "Inbound IntroductionFrame (files=${intro?.files?.size}, texts=${intro?.texts?.size})")
+                                    Log.i("QuickDropProto", "Inbound IntroductionFrame ($stackLabel, files=${intro?.files?.size}, texts=${intro?.texts?.size})")
+                                }
+                                QuickShareFrames.SHARE_FRAME_CANCEL -> {
+                                    error("Cancelled by $senderName before IntroductionFrame")
                                 }
                             }
                         }
@@ -465,6 +511,18 @@ class QuickDropForegroundService : Service() {
                     }
                     val isKnownText = textMap.containsKey(chunk.payloadId)
                     if (chunk.payloadType == QuickShareFrames.PAYLOAD_TYPE_BYTES && !isKnownText) {
+                        val controlBuf = buffers.getOrPut(chunk.payloadId) { mutableListOf() }
+                        if (chunk.body.isNotEmpty()) controlBuf.add(chunk.body)
+                        if (chunk.isLastChunk) {
+                            val controlBytes = buffers.remove(chunk.payloadId)?.let { parts ->
+                                ByteArrayOutputStream().apply { parts.forEach { write(it) } }.toByteArray()
+                            }
+                            if (controlBytes != null &&
+                                QuickShareFrames.decodeShareFrameType(controlBytes) == QuickShareFrames.SHARE_FRAME_CANCEL
+                            ) {
+                                error("Transfer cancelled by $senderName")
+                            }
+                        }
                         continue
                     }
                     val list = buffers.getOrPut(chunk.payloadId) { mutableListOf() }
@@ -531,7 +589,41 @@ class QuickDropForegroundService : Service() {
                                     sha256Hex = saved.sha256Hex,
                                 )
                             )
-                            if (completedFiles.size >= expectedCount && expectedCount > 0) break
+                            if (completedFiles.size >= expectedCount && expectedCount > 0) {
+                                // Safe disconnect ACK drain for Samsung One UI 7+/8+ & modern Google Quick Share
+                                runCatching {
+                                    val drainDeadlineMs = System.currentTimeMillis() + 2_000L
+                                    while (System.currentTimeMillis() < drainDeadlineMs) {
+                                        val remainingMs = (drainDeadlineMs - System.currentTimeMillis()).coerceAtLeast(100L)
+                                        val postFrame = kotlinx.coroutines.withTimeoutOrNull(remainingMs) {
+                                            frameChannel.receiveCatching().getOrNull()
+                                        } ?: break
+                                        if (QuickShareFrames.isKeepAliveRequest(postFrame)) {
+                                            LengthPrefixedFrameIo.writeFrame(
+                                                output,
+                                                cipher.encrypt(QuickShareFrames.encodeKeepAlive(true))
+                                            )
+                                            output.flush()
+                                        } else if (QuickShareFrames.decodeFrameType(postFrame) == QuickShareFrames.FRAME_DISCONNECTION) {
+                                            val disc = QuickShareFrames.decodeDisconnection(postFrame)
+                                            if (disc?.requestSafeToDisconnect == true) {
+                                                LengthPrefixedFrameIo.writeFrame(
+                                                    output,
+                                                    cipher.encrypt(
+                                                        QuickShareFrames.encodeDisconnection(
+                                                            requestSafeToDisconnect = false,
+                                                            ackSafeToDisconnect = true,
+                                                        )
+                                                    )
+                                                )
+                                                output.flush()
+                                            }
+                                            break
+                                        }
+                                    }
+                                }
+                                break
+                            }
                         }
                     }
 
@@ -568,6 +660,7 @@ class QuickDropForegroundService : Service() {
         val name: String,
         val deviceType: DeviceType,
         val rawEndpointInfo: ByteArray?,
+        val isSamsung: Boolean = false,
     )
 
     private fun extractSenderInfo(rawConnectionRequest: ByteArray): SenderInfo =
@@ -577,11 +670,32 @@ class QuickDropForegroundService : Service() {
             val req = com.quickdrop.protocol.ProtobufReader(v1[2]!!.first().bytesValue).readFieldMap()
             val rawEndpointInfo = req[6]?.firstOrNull()?.bytesValue
             val decoded = rawEndpointInfo?.let { EndpointInfoCodec.decodeRawEndpointInfo(it) }
+            val isSamsung = rawEndpointInfo?.let { hasSamsungVendorTlv(it) } == true
             val legacyName = req[2]?.firstOrNull()?.asString()?.takeIf { it.isNotBlank() }
             val name = decoded?.displayName?.takeIf { it.isNotBlank() } ?: legacyName ?: "Nearby device"
             val type = decoded?.deviceType?.takeIf { it != DeviceType.UNKNOWN } ?: DeviceType.PHONE
-            SenderInfo(name = name, deviceType = type, rawEndpointInfo = rawEndpointInfo)
+            SenderInfo(name = name, deviceType = type, rawEndpointInfo = rawEndpointInfo, isSamsung = isSamsung)
         }.getOrDefault(SenderInfo(name = "Nearby device", deviceType = DeviceType.PHONE, rawEndpointInfo = null))
+
+    /** Checks optional TLV records after the display name in `endpoint_info` for vendor ID `1` (Samsung). */
+    private fun hasSamsungVendorTlv(raw: ByteArray): Boolean {
+        if (raw.size < 18) return false
+        val nameLen = raw[17].toInt() and 0xFF
+        var pos = 18 + nameLen
+        while (pos + 2 <= raw.size) {
+            val tlvType = raw[pos].toInt() and 0xFF
+            val tlvLen = raw[pos + 1].toInt() and 0xFF
+            val valueStart = pos + 2
+            val valueEnd = valueStart + tlvLen
+            if (valueEnd > raw.size) break
+            // NearDrop/Bada spec: TLV type 1 = vendor ID (1 = Samsung)
+            if (tlvType == 1 && tlvLen >= 1 && (raw[valueStart].toInt() and 0xFF) == 1) {
+                return true
+            }
+            pos = valueEnd
+        }
+        return false
+    }
 
     private fun refreshAdvertisingIfRunning() {
         val port = serverSocket?.localPort ?: return
@@ -606,6 +720,36 @@ class QuickDropForegroundService : Service() {
                 deviceType = DeviceType.PHONE,
                 visible = true,
             )
+        }
+    }
+
+    private fun ensureAdvertisingAlive() {
+        val port = serverSocket?.localPort ?: return
+        serviceScope.launch {
+            val settings = prefs.settingsFlow.first()
+            if (!settings.isCurrentlyVisible) {
+                stopListening()
+                stopSelf()
+                return@launch
+            }
+            scheduleExpiryCheck(settings)
+            if (!bleManager.isWakeupAdvertising.value) {
+                bleManager.startWakeupAdvertising(
+                    endpointId = endpointId,
+                    displayName = settings.deviceName,
+                    deviceType = DeviceType.PHONE,
+                    visible = true,
+                )
+            }
+            if (!nsdManager.isAdvertising.value) {
+                nsdManager.startAdvertising(
+                    endpointId = endpointId,
+                    displayName = settings.deviceName,
+                    port = port,
+                    deviceType = DeviceType.PHONE,
+                    visible = true,
+                )
+            }
         }
     }
 

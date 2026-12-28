@@ -41,8 +41,10 @@ class BleNearbyManager(private val context: Context) {
     private val _nearbyFastAds = MutableStateFlow<List<EndpointInfoCodec.BleFastAdvertisement>>(emptyList())
     val nearbyFastAds: StateFlow<List<EndpointInfoCodec.BleFastAdvertisement>> = _nearbyFastAds.asStateFlow()
 
-    private var advertiseCallback: AdvertiseCallback? = null
+    private var fastInitAdvertiseCallback: AdvertiseCallback? = null
     private var extendedAdvertiseCallback: AdvertisingSetCallback? = null
+    @Volatile private var fastInitActive = false
+    @Volatile private var extendedFastAdActive = false
     private val scanCallbacks = mutableListOf<ScanCallback>()
     private val seenAddresses = ConcurrentHashMap.newKeySet<String>()
     private val decodedByAddress = ConcurrentHashMap<String, EndpointInfoCodec.BleFastAdvertisement>()
@@ -59,12 +61,58 @@ class BleNearbyManager(private val context: Context) {
         deviceType: DeviceType = DeviceType.PHONE,
         visible: Boolean = true,
     ) {
-        if (!PermissionHelper.hasBluetoothAdvertisePermission(context)) return
+        if (!PermissionHelper.hasBluetoothAdvertisePermission(context)) {
+            Log.w(TAG, "Missing BLUETOOTH_ADVERTISE permission; cannot broadcast Quick Share BLE beacons")
+            return
+        }
         val adapter = bluetoothAdapter ?: return
-        if (!adapter.isEnabled) return
-        val advertiser = adapter.bluetoothLeAdvertiser ?: return
+        if (!adapter.isEnabled) {
+            Log.d(TAG, "Bluetooth disabled; skipping Quick Share BLE advertising")
+            return
+        }
+        val advertiser = adapter.bluetoothLeAdvertiser ?: run {
+            Log.w(TAG, "Device does not expose BluetoothLeAdvertiser")
+            return
+        }
         stopWakeupAdvertising()
 
+        // 1. Legacy 1M Quick Share Fast Initiation beacon (0xFE2C, 24B service data).
+        // Fits in 28B (<= 31B legacy PDU) and wakes up stock Android Quick Share scanners
+        // (Pixel, Samsung, Vivo, Oppo, Xiaomi) so they resolve our mDNS service over Wi-Fi LAN.
+        val fastInitPayload = EndpointInfoCodec.encodeBleFastInitiationBeacon()
+        val legacySettings = AdvertiseSettings.Builder()
+            .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_LOW_LATENCY)
+            .setConnectable(false)
+            .setTimeout(0)
+            .setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_HIGH)
+            .build()
+        val legacyData = AdvertiseData.Builder()
+            .setIncludeDeviceName(false)
+            .setIncludeTxPowerLevel(false)
+            .addServiceData(FAST_INITIATION_SERVICE_UUID, fastInitPayload)
+            .build()
+        val legacyCb = object : AdvertiseCallback() {
+            override fun onStartSuccess(settingsInEffect: AdvertiseSettings?) {
+                fastInitActive = true
+                _isWakeupAdvertising.value = true
+                Log.i(TAG, "Legacy 0xFE2C Fast Initiation beacon active (${fastInitPayload.size}B)")
+            }
+
+            override fun onStartFailure(errorCode: Int) {
+                fastInitActive = false
+                _isWakeupAdvertising.value = extendedFastAdActive
+                Log.w(TAG, "Legacy 0xFE2C Fast Initiation advertise failed: $errorCode")
+            }
+        }
+        fastInitAdvertiseCallback = legacyCb
+        runCatching { advertiser.startAdvertising(legacySettings, legacyData, legacyCb) }
+            .onFailure {
+                fastInitAdvertiseCallback = null
+                Log.w(TAG, "Failed to start legacy 0xFE2C advertising", it)
+            }
+
+        // 2. BLE 5.0 Extended 0xFEF3 Fast Advertisement carrying the real 4-char endpointId and
+        // full EndpointInfo (non-connectable so peers don't hang on a non-existent GATT server).
         val fastAdvPayload = if (displayName.isNotBlank()) {
             EndpointInfoCodec.encodeBleFastAdvertisement(
                 endpointId = endpointId,
@@ -75,21 +123,20 @@ class BleNearbyManager(private val context: Context) {
         } else {
             null
         }
-
-        // Prefer BLE 5.0 Extended Advertising so the full Quick Share 0xFEF3 Fast Advertisement
-        // (header + 4-char endpointId + full EndpointInfo with display name) fits cleanly.
         if (fastAdvPayload != null &&
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
             adapter.isLeExtendedAdvertisingSupported
         ) {
             val extParams = AdvertisingSetParameters.Builder()
                 .setLegacyMode(false)
-                .setConnectable(true)
+                .setConnectable(false)
                 .setScannable(false)
                 .setInterval(AdvertisingSetParameters.INTERVAL_LOW)
                 .setTxPowerLevel(AdvertisingSetParameters.TX_POWER_HIGH)
                 .build()
             val extData = AdvertiseData.Builder()
+                .setIncludeDeviceName(false)
+                .setIncludeTxPowerLevel(false)
                 .addServiceData(NEARBY_SERVICE_UUID, fastAdvPayload)
                 .build()
             val extCb = object : AdvertisingSetCallback() {
@@ -99,55 +146,33 @@ class BleNearbyManager(private val context: Context) {
                     status: Int,
                 ) {
                     if (status == ADVERTISE_SUCCESS) {
+                        extendedFastAdActive = true
                         _isWakeupAdvertising.value = true
                         Log.i(TAG, "Extended 0xFEF3 fast ad started ($displayName, ${fastAdvPayload.size}B)")
                     } else {
+                        extendedFastAdActive = false
+                        _isWakeupAdvertising.value = fastInitActive
                         Log.w(TAG, "Extended 0xFEF3 fast ad failed: $status")
                     }
                 }
             }
             extendedAdvertiseCallback = extCb
             runCatching { advertiser.startAdvertisingSet(extParams, extData, null, null, null, extCb) }
-                .onFailure { extendedAdvertiseCallback = null }
-        }
-
-        // Legacy 1M wake-up beacon on 0xFEF3 so scanners without extended adv still wake up fast.
-        val legacySettings = AdvertiseSettings.Builder()
-            .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_LOW_LATENCY)
-            .setConnectable(true)
-            .setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_HIGH)
-            .build()
-
-        val legacyData = AdvertiseData.Builder()
-            .addServiceData(
-                NEARBY_SERVICE_UUID,
-                byteArrayOf(0x4A.toByte()) + endpointId.padEnd(4, '0').take(4).toByteArray(Charsets.US_ASCII) +
-                    byteArrayOf(0xFC.toByte(), 0x9F.toByte(), 0x5E.toByte()),
-            )
-            .build()
-
-        val cb = object : AdvertiseCallback() {
-            override fun onStartSuccess(settingsInEffect: AdvertiseSettings?) {
-                _isWakeupAdvertising.value = true
-            }
-
-            override fun onStartFailure(errorCode: Int) {
-                Log.w(TAG, "BLE legacy advertise failed: $errorCode")
-                if (extendedAdvertiseCallback == null) {
-                    _isWakeupAdvertising.value = false
+                .onFailure {
+                    extendedAdvertiseCallback = null
+                    Log.w(TAG, "Failed to start extended 0xFEF3 advertising", it)
                 }
-            }
         }
-        advertiseCallback = cb
-        runCatching { advertiser.startAdvertising(legacySettings, legacyData, cb) }
     }
 
     @SuppressLint("MissingPermission")
     fun stopWakeupAdvertising() {
-        val cb = advertiseCallback
-        advertiseCallback = null
+        val cb = fastInitAdvertiseCallback
+        fastInitAdvertiseCallback = null
         val extCb = extendedAdvertiseCallback
         extendedAdvertiseCallback = null
+        fastInitActive = false
+        extendedFastAdActive = false
         if (PermissionHelper.hasBluetoothAdvertisePermission(context)) {
             val advertiser = bluetoothAdapter?.bluetoothLeAdvertiser
             if (cb != null) runCatching { advertiser?.stopAdvertising(cb) }
@@ -170,11 +195,12 @@ class BleNearbyManager(private val context: Context) {
         _nearbyWakeupCount.value = 0
         _nearbyFastAds.value = emptyList()
 
-        // Nearby Connections / Quick Share on Pixel & Samsung often puts 0xFEF3 ONLY in AD type 0x16
-        // (Service Data) without repeating it in the Service UUID list (AD type 0x03).
+        // Nearby Connections / Quick Share on Pixel & Samsung often puts 0xFEF3 / 0xFE2C ONLY in
+        // AD type 0x16 (Service Data) without repeating it in the Service UUID list (AD type 0x03).
         val filters = listOf(
             ScanFilter.Builder().setServiceUuid(NEARBY_SERVICE_UUID).build(),
             ScanFilter.Builder().setServiceData(NEARBY_SERVICE_UUID, byteArrayOf()).build(),
+            ScanFilter.Builder().setServiceData(FAST_INITIATION_SERVICE_UUID, byteArrayOf()).build(),
         )
 
         fun createCallback(label: String) = object : ScanCallback() {
@@ -218,8 +244,18 @@ class BleNearbyManager(private val context: Context) {
 
     private fun handleScanResult(result: ScanResult) {
         val address = result.device?.address ?: return
-        val serviceData = result.scanRecord?.getServiceData(NEARBY_SERVICE_UUID)
-        val decoded = serviceData?.let { EndpointInfoCodec.decodeBleFastAdvertisement(it) }
+        val record = result.scanRecord
+        val nearbyData = record?.getServiceData(NEARBY_SERVICE_UUID)
+        val fastInitData = record?.getServiceData(FAST_INITIATION_SERVICE_UUID)
+        val isQuickShareFastInit = fastInitData != null && EndpointInfoCodec.isBleFastInitiationBeacon(fastInitData)
+        // Ignore unrelated Google Fast Pair accessories (earbuds, trackers) on 0xFE2C.
+        if (nearbyData == null && !isQuickShareFastInit &&
+            record?.serviceUuids?.contains(NEARBY_SERVICE_UUID) != true
+        ) {
+            return
+        }
+
+        val decoded = nearbyData?.let { EndpointInfoCodec.decodeBleFastAdvertisement(it) }
         val prevDecoded = decodedByAddress[address]
         if (decoded != null && decoded != prevDecoded) {
             decodedByAddress[address] = decoded
@@ -232,7 +268,7 @@ class BleNearbyManager(private val context: Context) {
             _nearbyWakeupCount.value = seenAddresses.size
             Log.d(
                 TAG,
-                "Detected 0xFEF3 BLE beacon from $address (dataLen=${serviceData?.size ?: 0}, fastAd=${decoded?.endpointInfo?.displayName})"
+                "Detected Quick Share BLE beacon from $address (fef3Len=${nearbyData?.size ?: 0}, fe2cInit=$isQuickShareFastInit, fastAd=${decoded?.endpointInfo?.displayName})"
             )
             onNewNearbyBeaconDetected?.invoke(decoded)
         }
@@ -256,5 +292,7 @@ class BleNearbyManager(private val context: Context) {
         private const val TAG = "BleNearbyManager"
         val NEARBY_SERVICE_UUID: ParcelUuid =
             ParcelUuid(UUID.fromString("0000fef3-0000-1000-8000-00805f9b34fb"))
+        val FAST_INITIATION_SERVICE_UUID: ParcelUuid =
+            ParcelUuid(UUID.fromString("0000fe2c-0000-1000-8000-00805f9b34fb"))
     }
 }

@@ -205,6 +205,32 @@ object EndpointInfoCodec {
         }.getOrNull()
     }
 
+    /**
+     * Encodes the 24-byte Quick Share / Nearby Share `0xFE2C` Fast Initiation BLE Service Data
+     * payload that wakes up stock Android Quick Share scanners (Pixel, Samsung, Vivo, Oppo, Xiaomi).
+     * Layout: `FC 12 8E 01 42 00 00 00 00 00 00 00 00 00` + 10 random salt bytes.
+     */
+    fun encodeBleFastInitiationBeacon(randomBytes: ByteArray? = null): ByteArray {
+        val salt = randomBytes ?: ByteArray(10).also { random.nextBytes(it) }
+        require(salt.size == 10) { "Fast Initiation salt must be 10 bytes" }
+        val buf = ByteArray(24)
+        buf[0] = 0xFC.toByte()
+        buf[1] = 0x12.toByte()
+        buf[2] = 0x8E.toByte()
+        buf[3] = 0x01.toByte()
+        buf[4] = 0x42.toByte()
+        // bytes 5..13 remain 0x00
+        System.arraycopy(salt, 0, buf, 14, 10)
+        return buf
+    }
+
+    /** Returns true when `0xFE2C` Service Data starts with the Quick Share model ID `FC 12 8E`. */
+    fun isBleFastInitiationBeacon(serviceData: ByteArray): Boolean =
+        serviceData.size >= 5 &&
+            (serviceData[0].toInt() and 0xFF) == 0xFC &&
+            (serviceData[1].toInt() and 0xFF) == 0x12 &&
+            (serviceData[2].toInt() and 0xFF) == 0x8E
+
     private fun decodeFlexibleBase64(input: String): ByteArray? {
         val cleaned = input.trim()
             .trim('"')

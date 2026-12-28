@@ -558,4 +558,51 @@ class CoreProtocolTest {
         assertEquals(1, parsedResp.addressRecords.size)
         assertEquals("192.168.1.88", parsedResp.addressRecords[0].address)
     }
+
+    @Test
+    fun `decodeIntroductionFrame falls back to non-zero field 6 when field 3 is zero`() {
+        val introBytes = ProtobufWriter.write {
+            writeEnum(1, 1)
+            writeMessage(2) {
+                writeEnum(1, QuickShareFrames.SHARE_FRAME_INTRODUCTION)
+                writeMessage(2) {
+                    writeMessage(1) {
+                        writeString(1, "fallback.jpg")
+                        writeInt32(2, 1, writeDefault = true)
+                        writeInt64(3, 0L, writeDefault = true)
+                        writeInt64(4, 1234L, writeDefault = true)
+                        writeString(5, "image/jpeg")
+                        writeInt64(6, 555666777L, writeDefault = true)
+                    }
+                }
+            }
+        }
+        val decoded = QuickShareFrames.decodeIntroductionFrame(introBytes)
+        assertNotNull(decoded)
+        assertEquals(1, decoded!!.files.size)
+        assertEquals(555666777L, decoded.files[0].payloadId)
+        assertEquals("fallback.jpg", decoded.files[0].name)
+        assertEquals(1234L, decoded.files[0].sizeBytes)
+        assertEquals("image/jpeg", decoded.files[0].mimeType)
+    }
+
+    @Test
+    fun `BLE 0xFE2C Fast Initiation beacon matches Quick Share prefix and fits legacy 31B PDU`() {
+        val salt = ByteArray(10) { (it + 0x10).toByte() }
+        val beacon = EndpointInfoCodec.encodeBleFastInitiationBeacon(salt)
+        assertEquals(24, beacon.size)
+        // 4 bytes AD header (len, 0x16, 0x2C, 0xFE) + 24 bytes data = 28 bytes (<= 31B legacy limit)
+        assertTrue(4 + beacon.size <= 31)
+        assertEquals(0xFC, beacon[0].toInt() and 0xFF)
+        assertEquals(0x12, beacon[1].toInt() and 0xFF)
+        assertEquals(0x8E, beacon[2].toInt() and 0xFF)
+        assertEquals(0x01, beacon[3].toInt() and 0xFF)
+        assertEquals(0x42, beacon[4].toInt() and 0xFF)
+        for (i in 5..13) assertEquals(0, beacon[i].toInt())
+        assertArrayEquals(salt, beacon.copyOfRange(14, 24))
+
+        assertTrue(EndpointInfoCodec.isBleFastInitiationBeacon(beacon))
+        assertTrue(!EndpointInfoCodec.isBleFastInitiationBeacon(byteArrayOf(0xAA.toByte(), 0xBB.toByte(), 0xCC.toByte(), 0x01, 0x02)))
+        assertTrue(!EndpointInfoCodec.isBleFastInitiationBeacon(byteArrayOf(0xFC.toByte(), 0x12.toByte())))
+    }
 }
