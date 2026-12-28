@@ -5,6 +5,9 @@ import android.bluetooth.BluetoothManager
 import android.bluetooth.le.AdvertiseCallback
 import android.bluetooth.le.AdvertiseData
 import android.bluetooth.le.AdvertiseSettings
+import android.bluetooth.le.AdvertisingSet
+import android.bluetooth.le.AdvertisingSetCallback
+import android.bluetooth.le.AdvertisingSetParameters
 import android.bluetooth.le.ScanCallback
 import android.bluetooth.le.ScanFilter
 import android.bluetooth.le.ScanResult
@@ -13,6 +16,7 @@ import android.content.Context
 import android.os.Build
 import android.os.ParcelUuid
 import android.util.Log
+import com.quickdrop.protocol.DeviceType
 import com.quickdrop.protocol.EndpointInfoCodec
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -38,6 +42,7 @@ class BleNearbyManager(private val context: Context) {
     val nearbyFastAds: StateFlow<List<EndpointInfoCodec.BleFastAdvertisement>> = _nearbyFastAds.asStateFlow()
 
     private var advertiseCallback: AdvertiseCallback? = null
+    private var extendedAdvertiseCallback: AdvertisingSetCallback? = null
     private val scanCallbacks = mutableListOf<ScanCallback>()
     private val seenAddresses = ConcurrentHashMap.newKeySet<String>()
     private val decodedByAddress = ConcurrentHashMap<String, EndpointInfoCodec.BleFastAdvertisement>()
@@ -48,25 +53,77 @@ class BleNearbyManager(private val context: Context) {
     fun isBluetoothEnabled(): Boolean = runCatching { bluetoothAdapter?.isEnabled == true }.getOrDefault(false)
 
     @SuppressLint("MissingPermission")
-    fun startWakeupAdvertising(endpointId: String) {
+    fun startWakeupAdvertising(
+        endpointId: String,
+        displayName: String = "",
+        deviceType: DeviceType = DeviceType.PHONE,
+        visible: Boolean = true,
+    ) {
         if (!PermissionHelper.hasBluetoothAdvertisePermission(context)) return
         val adapter = bluetoothAdapter ?: return
         if (!adapter.isEnabled) return
         val advertiser = adapter.bluetoothLeAdvertiser ?: return
         stopWakeupAdvertising()
 
-        val settings = AdvertiseSettings.Builder()
-            .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_LOW_POWER)
+        val fastAdvPayload = if (displayName.isNotBlank()) {
+            EndpointInfoCodec.encodeBleFastAdvertisement(
+                endpointId = endpointId,
+                displayName = displayName,
+                deviceType = deviceType,
+                visible = visible,
+            )
+        } else {
+            null
+        }
+
+        // Prefer BLE 5.0 Extended Advertising so the full Quick Share 0xFEF3 Fast Advertisement
+        // (header + 4-char endpointId + full EndpointInfo with display name) fits cleanly.
+        if (fastAdvPayload != null &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            adapter.isLeExtendedAdvertisingSupported
+        ) {
+            val extParams = AdvertisingSetParameters.Builder()
+                .setLegacyMode(false)
+                .setConnectable(true)
+                .setScannable(false)
+                .setInterval(AdvertisingSetParameters.INTERVAL_LOW)
+                .setTxPowerLevel(AdvertisingSetParameters.TX_POWER_HIGH)
+                .build()
+            val extData = AdvertiseData.Builder()
+                .addServiceData(NEARBY_SERVICE_UUID, fastAdvPayload)
+                .build()
+            val extCb = object : AdvertisingSetCallback() {
+                override fun onAdvertisingSetStarted(
+                    advertisingSet: AdvertisingSet?,
+                    txPower: Int,
+                    status: Int,
+                ) {
+                    if (status == ADVERTISE_SUCCESS) {
+                        _isWakeupAdvertising.value = true
+                        Log.i(TAG, "Extended 0xFEF3 fast ad started ($displayName, ${fastAdvPayload.size}B)")
+                    } else {
+                        Log.w(TAG, "Extended 0xFEF3 fast ad failed: $status")
+                    }
+                }
+            }
+            extendedAdvertiseCallback = extCb
+            runCatching { advertiser.startAdvertisingSet(extParams, extData, null, null, null, extCb) }
+                .onFailure { extendedAdvertiseCallback = null }
+        }
+
+        // Legacy 1M wake-up beacon on 0xFEF3 so scanners without extended adv still wake up fast.
+        val legacySettings = AdvertiseSettings.Builder()
+            .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_LOW_LATENCY)
             .setConnectable(true)
-            .setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_MEDIUM)
+            .setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_HIGH)
             .build()
 
-        val serviceData = byteArrayOf(0xFC.toByte(), 0x9F.toByte(), 0x5E.toByte()) +
-            endpointId.take(4).toByteArray(Charsets.US_ASCII)
-
-        val data = AdvertiseData.Builder()
-            .addServiceUuid(NEARBY_SERVICE_UUID)
-            .addServiceData(NEARBY_SERVICE_UUID, serviceData)
+        val legacyData = AdvertiseData.Builder()
+            .addServiceData(
+                NEARBY_SERVICE_UUID,
+                byteArrayOf(0x4A.toByte()) + endpointId.padEnd(4, '0').take(4).toByteArray(Charsets.US_ASCII) +
+                    byteArrayOf(0xFC.toByte(), 0x9F.toByte(), 0x5E.toByte()),
+            )
             .build()
 
         val cb = object : AdvertiseCallback() {
@@ -75,20 +132,28 @@ class BleNearbyManager(private val context: Context) {
             }
 
             override fun onStartFailure(errorCode: Int) {
-                Log.w(TAG, "BLE advertise failed: $errorCode")
-                _isWakeupAdvertising.value = false
+                Log.w(TAG, "BLE legacy advertise failed: $errorCode")
+                if (extendedAdvertiseCallback == null) {
+                    _isWakeupAdvertising.value = false
+                }
             }
         }
         advertiseCallback = cb
-        runCatching { advertiser.startAdvertising(settings, data, cb) }
+        runCatching { advertiser.startAdvertising(legacySettings, legacyData, cb) }
     }
 
     @SuppressLint("MissingPermission")
     fun stopWakeupAdvertising() {
-        val cb = advertiseCallback ?: return
+        val cb = advertiseCallback
         advertiseCallback = null
+        val extCb = extendedAdvertiseCallback
+        extendedAdvertiseCallback = null
         if (PermissionHelper.hasBluetoothAdvertisePermission(context)) {
-            runCatching { bluetoothAdapter?.bluetoothLeAdvertiser?.stopAdvertising(cb) }
+            val advertiser = bluetoothAdapter?.bluetoothLeAdvertiser
+            if (cb != null) runCatching { advertiser?.stopAdvertising(cb) }
+            if (extCb != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                runCatching { advertiser?.stopAdvertisingSet(extCb) }
+            }
         }
         _isWakeupAdvertising.value = false
     }

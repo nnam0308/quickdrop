@@ -12,8 +12,8 @@ android {
     applicationId = "com.nnam0308.quickdrop"
     minSdk = 26
     targetSdk = 37
-    versionCode = 700
-    versionName = "1.0 beta 7"
+    versionCode = 800
+    versionName = "1.0 beta 8"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

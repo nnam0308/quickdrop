@@ -505,4 +505,57 @@ class CoreProtocolTest {
         val randomRaw = EndpointInfoCodec.encodeRawEndpointInfo("Stranger", DeviceType.PHONE, visible = true)
         assertTrue(!EndpointInfoCodec.matchesAccountEmail(randomRaw, "user@example.com"))
     }
+
+    @Test
+    fun `BLE Fast Advertisement and mDNS query plus announcement roundtrip cleanly`() {
+        val fastAdv = EndpointInfoCodec.encodeBleFastAdvertisement(
+            endpointId = "V213",
+            displayName = "V2134",
+            deviceType = DeviceType.PHONE,
+            visible = true,
+        )
+        val decodedFast = EndpointInfoCodec.decodeBleFastAdvertisement(fastAdv)
+        assertNotNull(decodedFast)
+        assertEquals("V213", decodedFast!!.endpointId)
+        assertEquals("V2134", decodedFast.endpointInfo.displayName)
+        assertEquals(DeviceType.PHONE, decodedFast.endpointInfo.deviceType)
+        assertTrue(decodedFast.endpointInfo.isVisible)
+
+        val ptrQuery = MdnsWireCodec.encodePtrQuery(unicastResponse = true, transactionId = 0x5678)
+        val parsedQuery = MdnsWireCodec.parseQuery(ptrQuery)
+        assertNotNull(parsedQuery)
+        assertEquals(0x5678, parsedQuery!!.transactionId)
+        assertEquals(1, parsedQuery.questions.size)
+        assertEquals(MdnsWireCodec.TYPE_PTR, parsedQuery.questions[0].qType)
+        assertTrue(parsedQuery.questions[0].unicastResponse)
+        assertTrue(MdnsWireCodec.isQuickShareService(parsedQuery.questions[0].name))
+
+        val serviceName = EndpointInfoCodec.encodeServiceName("V213")
+        val txtVal = EndpointInfoCodec.encodeEndpointInfo("V2134", DeviceType.PHONE, visible = true)
+        val announcement = MdnsWireCodec.encodeServiceAnnouncement(
+            serviceInstanceName = serviceName,
+            hostLabel = "quickdrop-v213",
+            port = 43210,
+            txtAttributes = mapOf("n" to txtVal),
+            ipv4Address = byteArrayOf(192.toByte(), 168.toByte(), 1, 88),
+            ttlSeconds = 120L,
+            transactionId = 0x5678,
+            answerPtr = true,
+            answerSrv = false,
+            answerTxt = false,
+            answerAddress = false,
+        )
+        val parsedResp = MdnsWireCodec.parseResponse(announcement)
+        assertNotNull(parsedResp)
+        assertEquals(1, parsedResp!!.ptrRecords.size)
+        assertEquals(1, parsedResp.srvRecords.size)
+        assertEquals(43210, parsedResp.srvRecords[0].port)
+        assertEquals(1, parsedResp.txtRecords.size)
+        val decodedInfo = EndpointInfoCodec.decodeEndpointInfo(
+            String(parsedResp.txtRecords[0].attributes["n"]!!, Charsets.UTF_8)
+        )
+        assertEquals("V2134", decodedInfo?.displayName)
+        assertEquals(1, parsedResp.addressRecords.size)
+        assertEquals("192.168.1.88", parsedResp.addressRecords[0].address)
+    }
 }

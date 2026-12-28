@@ -62,6 +62,8 @@ class NsdDiscoveryManager(private val context: Context) {
     private val serviceCallbacks = ConcurrentHashMap<String, NsdManager.ServiceInfoCallback>()
     private val endpointsByKey = ConcurrentHashMap<String, NearbyEndpoint>()
 
+    private val mdnsResponder = MdnsResponder(appContext)
+
     private val activeProber = MdnsActiveProber(
         context = appContext,
         onEndpointResolved = { canonicalKey, endpoint ->
@@ -99,9 +101,15 @@ class NsdDiscoveryManager(private val context: Context) {
 
         val serviceName = EndpointInfoCodec.encodeServiceName(endpointId)
         val txtPayload = EndpointInfoCodec.encodeEndpointInfo(displayName, deviceType, visible)
+        mdnsResponder.start(
+            endpointId = endpointId,
+            serviceName = serviceName,
+            port = port,
+            txtPayload = txtPayload,
+        )
         val info = NsdServiceInfo().apply {
             this.serviceName = serviceName
-            this.serviceType = EndpointInfoCodec.MDNS_SERVICE_TYPE
+            this.serviceType = EndpointInfoCodec.MDNS_SERVICE_TYPE_NO_TRAILING_DOT
             this.port = port
             setAttribute(EndpointInfoCodec.TXT_RECORD_NAME, txtPayload)
         }
@@ -138,6 +146,7 @@ class NsdDiscoveryManager(private val context: Context) {
     }
 
     fun stopAdvertising() {
+        mdnsResponder.stop()
         val listener = registrationListener
         registrationListener = null
         if (listener != null) {

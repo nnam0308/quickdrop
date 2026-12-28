@@ -134,7 +134,12 @@ class QuickDropForegroundService : Service() {
                     deviceType = DeviceType.PHONE,
                     visible = true,
                 )
-                bleManager.startWakeupAdvertising(endpointId)
+                bleManager.startWakeupAdvertising(
+                    endpointId = endpointId,
+                    displayName = settings.deviceName,
+                    deviceType = DeviceType.PHONE,
+                    visible = true,
+                )
                 scheduleExpiryCheck(settings)
 
                 while (isActive && !ss.isClosed) {
@@ -595,7 +600,12 @@ class QuickDropForegroundService : Service() {
                 deviceType = DeviceType.PHONE,
                 visible = true,
             )
-            bleManager.startWakeupAdvertising(endpointId)
+            bleManager.startWakeupAdvertising(
+                endpointId = endpointId,
+                displayName = settings.deviceName,
+                deviceType = DeviceType.PHONE,
+                visible = true,
+            )
         }
     }
 

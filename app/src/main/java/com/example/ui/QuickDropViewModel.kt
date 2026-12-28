@@ -158,7 +158,10 @@ class QuickDropViewModel(application: Application) : AndroidViewModel(applicatio
     fun selectTab(tab: QuickDropTab) {
         _selectedTab.value = tab
         when (tab) {
-            QuickDropTab.SEND -> startDiscovery()
+            QuickDropTab.SEND -> {
+                ensureServiceMatchesVisibility()
+                startDiscovery()
+            }
             QuickDropTab.RECEIVE,
             QuickDropTab.SETTINGS -> {
                 stopDiscovery()

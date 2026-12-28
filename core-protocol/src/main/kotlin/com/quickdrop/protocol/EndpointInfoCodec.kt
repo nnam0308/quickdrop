@@ -150,6 +150,32 @@ object EndpointInfoCodec {
     }
 
     /**
+     * Encodes a Nearby Connections `0xFEF3` BLE Fast Advertisement packet matching
+     * [decodeBleFastAdvertisement]:
+     * - byte 0: version (2) | socketVersion (2) | fastAdvertisementFlag (0x02) -> `0x4A`
+     * - bytes 1..4: 4-char ASCII endpointId
+     * - byte 5: unsigned endpointInfo length
+     * - bytes 6..(6 + endpointInfoLen): raw Quick Share EndpointInfo bytes
+     */
+    fun encodeBleFastAdvertisement(
+        endpointId: String,
+        displayName: String,
+        deviceType: DeviceType = DeviceType.PHONE,
+        visible: Boolean = true,
+        randomBytes: ByteArray? = null,
+    ): ByteArray {
+        val cleanId = endpointId.padEnd(4, '0').take(4).toByteArray(StandardCharsets.US_ASCII)
+        val rawInfo = encodeRawEndpointInfo(displayName, deviceType, visible, randomBytes)
+        require(rawInfo.size <= 255) { "EndpointInfo exceeds BLE fast-adv length byte" }
+        val buf = ByteArray(6 + rawInfo.size)
+        buf[0] = 0x4A.toByte() // version=2, socketVersion=2, fastAdv=1, reserved=0
+        System.arraycopy(cleanId, 0, buf, 1, 4)
+        buf[5] = rawInfo.size.toByte()
+        System.arraycopy(rawInfo, 0, buf, 6, rawInfo.size)
+        return buf
+    }
+
+    /**
      * Parses a Nearby Connections `0xFEF3` BLE Fast Advertisement packet when present in
      * `ScanRecord.getServiceData(NEARBY_SERVICE_UUID)`.
      * Layout:
