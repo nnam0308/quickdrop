@@ -46,7 +46,7 @@ object EndpointInfoCodec {
     fun decodeEndpointIdFromServiceName(serviceName: String): String? {
         return runCatching {
             val cleaned = serviceName.trim().substringBefore('.')
-            val raw = Base64.getUrlDecoder().decode(cleaned)
+            val raw = decodeFlexibleBase64(cleaned) ?: return null
             if (raw.size < 5) return null
             String(raw, 1, 4, StandardCharsets.US_ASCII)
         }.getOrNull()
@@ -93,6 +93,11 @@ object EndpointInfoCodec {
         val isVisible: Boolean,
     )
 
+    data class BleFastAdvertisement(
+        val endpointId: String,
+        val endpointInfo: DecodedEndpointInfo,
+    )
+
     fun decodeRawEndpointInfo(raw: ByteArray): DecodedEndpointInfo? {
         return runCatching {
             if (raw.size < 18) return null
@@ -108,10 +113,50 @@ object EndpointInfoCodec {
 
     fun decodeEndpointInfo(base64Url: String): DecodedEndpointInfo? {
         return runCatching {
-            val normalized = base64Url.trim()
-            val raw = Base64.getUrlDecoder().decode(normalized)
+            val raw = decodeFlexibleBase64(base64Url) ?: return null
             decodeRawEndpointInfo(raw)
         }.getOrNull()
+    }
+
+    /**
+     * Parses a Nearby Connections `0xFEF3` BLE Fast Advertisement packet when present in
+     * `ScanRecord.getServiceData(NEARBY_SERVICE_UUID)`.
+     * Layout:
+     * - byte 0: version (3 bits, 1..2) | socketVersion (3 bits) | fastAdvertisementFlag (0x02) | reserved
+     * - bytes 1..4: 4-char ASCII endpointId
+     * - byte 5: unsigned endpointInfo length (>= 18)
+     * - bytes 6..(6 + endpointInfoLen): raw Quick Share EndpointInfo bytes
+     */
+    fun decodeBleFastAdvertisement(serviceData: ByteArray): BleFastAdvertisement? {
+        return runCatching {
+            if (serviceData.size < 24) return null
+            val header = serviceData[0].toInt() and 0xFF
+            val version = (header ushr 5) and 0x07
+            val isFastAdv = (header and 0x02) != 0
+            if (version !in 1..2 || !isFastAdv) return null
+            val idBytes = serviceData.copyOfRange(1, 5)
+            if (idBytes.any { b -> b !in 0x30..0x39 && b !in 0x41..0x5A && b !in 0x61..0x7A }) {
+                return null
+            }
+            val endpointId = String(idBytes, StandardCharsets.US_ASCII)
+            val infoLen = serviceData[5].toInt() and 0xFF
+            if (infoLen < 18 || serviceData.size < 6 + infoLen) return null
+            val rawInfo = serviceData.copyOfRange(6, 6 + infoLen)
+            val decoded = decodeRawEndpointInfo(rawInfo) ?: return null
+            if (!decoded.isVisible) return null
+            BleFastAdvertisement(endpointId = endpointId, endpointInfo = decoded)
+        }.getOrNull()
+    }
+
+    private fun decodeFlexibleBase64(input: String): ByteArray? {
+        val cleaned = input.trim()
+            .trim('"')
+            .trimEnd('\u0000')
+            .replace('+', '-')
+            .replace('/', '_')
+            .trimEnd('=')
+        if (cleaned.isEmpty()) return null
+        return runCatching { Base64.getUrlDecoder().decode(cleaned) }.getOrNull()
     }
 
     private fun truncateUtf8(text: String, maxBytes: Int): ByteArray {

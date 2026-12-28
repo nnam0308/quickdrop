@@ -24,15 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Upload
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -42,7 +34,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -53,8 +44,7 @@ import com.example.R
 private data class FloatingNavTabSpec(
     val tab: QuickDropTab,
     val labelRes: Int,
-    val selectedIcon: ImageVector,
-    val unselectedIcon: ImageVector,
+    val symbol: String,
     val testTag: String,
 )
 
@@ -69,22 +59,19 @@ fun FloatingPillNavBar(
         FloatingNavTabSpec(
             tab = QuickDropTab.RECEIVE,
             labelRes = R.string.nav_receive,
-            selectedIcon = Icons.Rounded.Download,
-            unselectedIcon = Icons.Outlined.Download,
+            symbol = MaterialSymbols.DOWNLOAD,
             testTag = "nav_receive_tab",
         ),
         FloatingNavTabSpec(
             tab = QuickDropTab.SEND,
             labelRes = R.string.nav_send,
-            selectedIcon = Icons.Rounded.Upload,
-            unselectedIcon = Icons.Outlined.Upload,
+            symbol = MaterialSymbols.UPLOAD,
             testTag = "nav_send_tab",
         ),
         FloatingNavTabSpec(
             tab = QuickDropTab.SETTINGS,
             labelRes = R.string.nav_settings,
-            selectedIcon = Icons.Rounded.Settings,
-            unselectedIcon = Icons.Outlined.Settings,
+            symbol = MaterialSymbols.SETTINGS,
             testTag = "nav_settings_tab",
         ),
     )
@@ -115,8 +102,7 @@ fun FloatingPillNavBar(
                     FloatingPillNavItem(
                         selected = selectedTab == spec.tab,
                         label = stringResource(spec.labelRes),
-                        selectedIcon = spec.selectedIcon,
-                        unselectedIcon = spec.unselectedIcon,
+                        symbol = spec.symbol,
                         onClick = { onSelectTab(spec.tab) },
                         testTag = spec.testTag,
                     )
@@ -131,8 +117,7 @@ fun FloatingPillNavBar(
 private fun FloatingPillNavItem(
     selected: Boolean,
     label: String,
-    selectedIcon: ImageVector,
-    unselectedIcon: ImageVector,
+    symbol: String,
     onClick: () -> Unit,
     testTag: String,
 ) {
@@ -163,11 +148,11 @@ private fun FloatingPillNavItem(
             .padding(horizontal = horizontalPadding, vertical = 12.dp)
             .testTag(testTag),
     ) {
-        Icon(
-            imageVector = if (selected) selectedIcon else unselectedIcon,
+        SymbolIcon(
+            symbol = symbol,
             contentDescription = if (selected) null else label,
             tint = contentColor,
-            modifier = Modifier.size(22.dp),
+            size = 22.dp,
         )
         AnimatedVisibility(
             visible = selected,

@@ -18,22 +18,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.material.icons.outlined.InsertDriveFile
-import androidx.compose.material.icons.outlined.Link
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.OpenInNew
-import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
@@ -85,7 +73,7 @@ fun SharePickerBottomSheet(
                 modifier = Modifier.padding(bottom = 16.dp),
             )
             PickerRow(
-                icon = Icons.Outlined.InsertDriveFile,
+                symbol = MaterialSymbols.DRAFT,
                 title = stringResource(R.string.picker_files),
                 subtitle = stringResource(R.string.picker_files_desc),
                 onClick = { onDismiss(); onPickFiles() },
@@ -93,7 +81,7 @@ fun SharePickerBottomSheet(
             )
             Spacer(Modifier.height(10.dp))
             PickerRow(
-                icon = Icons.Outlined.Folder,
+                symbol = MaterialSymbols.FOLDER,
                 title = stringResource(R.string.picker_folder),
                 subtitle = stringResource(R.string.picker_folder_desc),
                 onClick = { onDismiss(); onPickFolder() },
@@ -101,7 +89,7 @@ fun SharePickerBottomSheet(
             )
             Spacer(Modifier.height(10.dp))
             PickerRow(
-                icon = Icons.Outlined.Link,
+                symbol = MaterialSymbols.LINK,
                 title = stringResource(R.string.picker_text_link),
                 subtitle = stringResource(R.string.picker_text_link_desc),
                 onClick = { onDismiss(); onPickTextOrLink() },
@@ -113,7 +101,7 @@ fun SharePickerBottomSheet(
 
 @Composable
 private fun PickerRow(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    symbol: String,
     title: String,
     subtitle: String,
     onClick: () -> Unit,
@@ -139,7 +127,7 @@ private fun PickerRow(
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.primaryContainer),
             ) {
-                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                SymbolIcon(symbol, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, size = 24.dp)
             }
             Spacer(Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -191,11 +179,34 @@ fun TransferStateOverlays(
     onOpenFile: (CompletedFileRef) -> Unit,
     onDismiss: () -> Unit,
     showInlineSendProgress: Boolean = false,
+    showInlineReceiveInCard: Boolean = false,
 ) {
     when (transferState) {
         TransferUiState.Idle -> Unit
 
+        is TransferUiState.IncomingDeclined -> {
+            if (!showInlineReceiveInCard) {
+                AlertDialog(
+                    onDismissRequest = onDismiss,
+                    icon = { SymbolIcon(MaterialSymbols.ERROR, contentDescription = null, size = 24.dp) },
+                    title = { Text(transferState.offer.senderName) },
+                    text = {
+                        Text(
+                            stringResource(
+                                if (transferState.cancelledBySender) R.string.receive_cancelled_by_sender
+                                else R.string.receive_declined
+                            )
+                        )
+                    },
+                    confirmButton = {
+                        Button(onClick = onDismiss) { Text(stringResource(R.string.action_remove_card)) }
+                    },
+                )
+            }
+        }
+
         is TransferUiState.IncomingRequest -> {
+            if (showInlineReceiveInCard) return
             ModalBottomSheet(onDismissRequest = onDeclineIncoming) {
                 Column(
                     modifier = Modifier
@@ -255,7 +266,7 @@ fun TransferStateOverlays(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.padding(vertical = 4.dp),
                         ) {
-                            Icon(Icons.Outlined.Description, contentDescription = null, modifier = Modifier.size(18.dp))
+                            SymbolIcon(MaterialSymbols.DESCRIPTION, contentDescription = null, size = 18.dp)
                             Spacer(Modifier.width(8.dp))
                             Text(
                                 text = if (file.parentFolder.isNotEmpty()) "${file.parentFolder}/${file.name}" else file.name,
@@ -344,6 +355,9 @@ fun TransferStateOverlays(
             if (showInlineSendProgress && transferState.direction == TransferDirection.SENDING) {
                 return
             }
+            if (showInlineReceiveInCard && transferState.direction == TransferDirection.RECEIVING) {
+                return
+            }
             ModalBottomSheet(onDismissRequest = {}) {
                 Column(
                     modifier = Modifier
@@ -396,7 +410,7 @@ fun TransferStateOverlays(
                         onClick = onCancelTransfer,
                         modifier = Modifier.fillMaxWidth().testTag("cancel_transfer_button"),
                     ) {
-                        Icon(Icons.Rounded.Close, contentDescription = null, modifier = Modifier.size(18.dp))
+                        SymbolIcon(MaterialSymbols.CLOSE, contentDescription = null, size = 18.dp)
                         Spacer(Modifier.width(8.dp))
                         Text(stringResource(R.string.action_cancel))
                     }
@@ -405,6 +419,9 @@ fun TransferStateOverlays(
         }
 
         is TransferUiState.Completed -> {
+            if (showInlineReceiveInCard && transferState.direction == TransferDirection.RECEIVING) {
+                return
+            }
             ModalBottomSheet(onDismissRequest = onDismiss) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -413,11 +430,11 @@ fun TransferStateOverlays(
                         .padding(horizontal = 24.dp)
                         .padding(bottom = 28.dp),
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.CheckCircle,
+                    SymbolIcon(
+                        symbol = MaterialSymbols.CHECK_CIRCLE,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(52.dp),
+                        size = 52.dp,
                     )
                     Spacer(Modifier.height(12.dp))
                     Text(stringResource(R.string.transfer_complete_title), style = MaterialTheme.typography.titleLarge)
@@ -433,7 +450,7 @@ fun TransferStateOverlays(
                     if (transferState.files.any { it.sha256Hex.isNotEmpty() }) {
                         Spacer(Modifier.height(8.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.VerifiedUser, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+                            SymbolIcon(MaterialSymbols.VERIFIED_USER, contentDescription = null, size = 16.dp, tint = MaterialTheme.colorScheme.primary)
                             Spacer(Modifier.width(4.dp))
                             Text(
                                 stringResource(R.string.transfer_checksum_verified),
@@ -453,7 +470,7 @@ fun TransferStateOverlays(
                                 onClick = { onOpenFile(firstFile) },
                                 modifier = Modifier.weight(1f).testTag("open_received_file_button"),
                             ) {
-                                Icon(Icons.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
+                                SymbolIcon(MaterialSymbols.OPEN_IN_NEW, contentDescription = null, size = 18.dp)
                                 Spacer(Modifier.width(8.dp))
                                 Text(stringResource(R.string.action_open_file))
                             }
@@ -468,9 +485,12 @@ fun TransferStateOverlays(
         }
 
         is TransferUiState.Error -> {
+            if (showInlineReceiveInCard && transferState.offer != null) {
+                return
+            }
             AlertDialog(
                 onDismissRequest = onDismiss,
-                icon = { Icon(Icons.Rounded.ErrorOutline, contentDescription = null) },
+                icon = { SymbolIcon(MaterialSymbols.ERROR, contentDescription = null, size = 24.dp) },
                 title = { Text(stringResource(R.string.transfer_error_title)) },
                 text = { Text(transferState.reason) },
                 confirmButton = {
@@ -732,10 +752,10 @@ fun MicroGReleasesBottomSheet(
                                                 .defaultMinSize(minHeight = 48.dp)
                                                 .testTag("microg_apk_download_${asset.name}"),
                                         ) {
-                                            Icon(
-                                                imageVector = Icons.Rounded.Download,
+                                            SymbolIcon(
+                                                symbol = MaterialSymbols.DOWNLOAD,
                                                 contentDescription = null,
-                                                modifier = Modifier.size(18.dp),
+                                                size = 18.dp,
                                             )
                                             Spacer(Modifier.width(6.dp))
                                             Text(stringResource(R.string.action_download))
@@ -762,4 +782,141 @@ fun MicroGReleasesBottomSheet(
             }
         }
     }
+}
+
+@Composable
+fun AccountProfileDialog(
+    signedInEmail: String?,
+    onManageGoogleAccount: () -> Unit,
+    onSignInOrSwitch: () -> Unit,
+    onSignOut: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primaryContainer),
+                ) {
+                    if (!signedInEmail.isNullOrBlank()) {
+                        Text(
+                            text = FormatUtils.initialLetter(signedInEmail),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
+                    } else {
+                        SymbolIcon(
+                            symbol = MaterialSymbols.ACCOUNT_CIRCLE,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            size = 26.dp,
+                        )
+                    }
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = signedInEmail ?: stringResource(R.string.account_not_signed_in),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = stringResource(
+                            if (!signedInEmail.isNullOrBlank()) R.string.account_signed_in_via_microg
+                            else R.string.account_microg_subtitle
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        },
+        text = {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                if (!signedInEmail.isNullOrBlank()) {
+                    OutlinedButton(
+                        onClick = { onDismiss(); onManageGoogleAccount() },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 48.dp)
+                            .testTag("profile_dialog_manage_google_button"),
+                    ) {
+                        SymbolIcon(
+                            symbol = MaterialSymbols.MANAGE_ACCOUNTS,
+                            contentDescription = null,
+                            size = 20.dp,
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.action_manage_google_account),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = { onDismiss(); onSignInOrSwitch() },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 48.dp)
+                            .testTag("profile_dialog_switch_button"),
+                    ) {
+                        SymbolIcon(
+                            symbol = MaterialSymbols.PERSON,
+                            contentDescription = null,
+                            size = 20.dp,
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.action_switch_account))
+                    }
+                    TextButton(
+                        onClick = { onDismiss(); onSignOut() },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 48.dp)
+                            .testTag("profile_dialog_sign_out_button"),
+                    ) {
+                        SymbolIcon(
+                            symbol = MaterialSymbols.LOGOUT,
+                            contentDescription = null,
+                            size = 20.dp,
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.action_sign_out))
+                    }
+                } else {
+                    Button(
+                        onClick = { onDismiss(); onSignInOrSwitch() },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 48.dp)
+                            .testTag("profile_dialog_sign_in_button"),
+                    ) {
+                        SymbolIcon(
+                            symbol = MaterialSymbols.ACCOUNT_CIRCLE,
+                            contentDescription = null,
+                            size = 20.dp,
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.action_sign_in))
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_close))
+            }
+        },
+    )
 }

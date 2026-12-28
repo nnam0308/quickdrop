@@ -12,7 +12,9 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -33,18 +35,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.HelpOutline
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Upload
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
@@ -61,6 +53,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
@@ -81,6 +74,9 @@ fun QuickDropApp(
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val selectedItems by viewModel.selectedItems.collectAsStateWithLifecycle()
     val endpoints by viewModel.nearbyEndpoints.collectAsStateWithLifecycle()
+    val nearbyPhoneSignalCount by viewModel.nearbyPhoneSignalCount.collectAsStateWithLifecycle()
+    val nearbyBlePhoneNames by viewModel.nearbyBlePhoneNames.collectAsStateWithLifecycle()
+    val isBluetoothEnabled by viewModel.isBluetoothEnabled.collectAsStateWithLifecycle()
     val isDiscovering by viewModel.isDiscovering.collectAsStateWithLifecycle()
     val transferState by viewModel.transferState.collectAsStateWithLifecycle()
     val missingPerms by viewModel.missingPermissions.collectAsStateWithLifecycle()
@@ -93,7 +89,16 @@ fun QuickDropApp(
     var showPermissionDialog by remember { mutableStateOf(false) }
     var showMicroGMissingDialog by remember { mutableStateOf(false) }
     var showSignInErrorDialog by remember { mutableStateOf(false) }
+    var showProfileDialog by remember { mutableStateOf(false) }
     var pendingYourDevicesAfterSignIn by remember { mutableStateOf(false) }
+
+    fun openManageGoogleAccount() {
+        runCatching {
+            context.startActivity(
+                Intent(Intent.ACTION_VIEW, Uri.parse("https://myaccount.google.com/"))
+            )
+        }
+    }
 
     val accountChooserLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult(),
@@ -212,9 +217,10 @@ fun QuickDropApp(
                             selected = tab == QuickDropTab.RECEIVE,
                             onClick = { viewModel.selectTab(QuickDropTab.RECEIVE) },
                             icon = {
-                                Icon(
-                                    if (tab == QuickDropTab.RECEIVE) Icons.Rounded.Download else Icons.Outlined.Download,
+                                SymbolIcon(
+                                    symbol = MaterialSymbols.DOWNLOAD,
                                     contentDescription = stringResource(R.string.nav_receive),
+                                    size = 24.dp,
                                 )
                             },
                             label = { Text(stringResource(R.string.nav_receive)) },
@@ -225,9 +231,10 @@ fun QuickDropApp(
                             selected = tab == QuickDropTab.SEND,
                             onClick = { viewModel.selectTab(QuickDropTab.SEND) },
                             icon = {
-                                Icon(
-                                    if (tab == QuickDropTab.SEND) Icons.Rounded.Upload else Icons.Outlined.Upload,
+                                SymbolIcon(
+                                    symbol = MaterialSymbols.UPLOAD,
                                     contentDescription = stringResource(R.string.nav_send),
+                                    size = 24.dp,
                                 )
                             },
                             label = { Text(stringResource(R.string.nav_send)) },
@@ -238,9 +245,10 @@ fun QuickDropApp(
                             selected = tab == QuickDropTab.SETTINGS,
                             onClick = { viewModel.selectTab(QuickDropTab.SETTINGS) },
                             icon = {
-                                Icon(
-                                    if (tab == QuickDropTab.SETTINGS) Icons.Rounded.Settings else Icons.Outlined.Settings,
+                                SymbolIcon(
+                                    symbol = MaterialSymbols.SETTINGS,
                                     contentDescription = stringResource(R.string.nav_settings),
+                                    size = 24.dp,
                                 )
                             },
                             label = { Text(stringResource(R.string.nav_settings)) },
@@ -263,7 +271,7 @@ fun QuickDropApp(
                             .widthIn(max = 600.dp)
                             .padding(bottom = 12.dp),
                     ) {
-                        // Top bar matching Send.jpg & Receive.jpg: tonal circular back button (left), help (?) button (right)
+                        // Top bar: tonal circular back button (left), help (?) & profile avatar (right)
                         Row(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
@@ -282,24 +290,59 @@ fun QuickDropApp(
                                     },
                                     modifier = Modifier.testTag("top_back_button"),
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                    SymbolIcon(
+                                        symbol = MaterialSymbols.ARROW_BACK,
                                         contentDescription = stringResource(R.string.cd_back),
                                         tint = MaterialTheme.colorScheme.onSurface,
+                                        size = 24.dp,
+                                        autoMirrorInRtl = true,
                                     )
                                 }
                             }
 
-                            IconButton(
-                                onClick = { showHelpDialog = true },
-                                modifier = Modifier.testTag("top_help_button"),
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.HelpOutline,
-                                    contentDescription = stringResource(R.string.cd_help),
-                                    tint = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.size(26.dp),
-                                )
+                                IconButton(
+                                    onClick = { showHelpDialog = true },
+                                    modifier = Modifier.testTag("top_help_button"),
+                                ) {
+                                    SymbolIcon(
+                                        symbol = MaterialSymbols.HELP,
+                                        contentDescription = stringResource(R.string.cd_help),
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                        size = 26.dp,
+                                    )
+                                }
+                                IconButton(
+                                    onClick = { showProfileDialog = true },
+                                    modifier = Modifier.testTag("header_profile_button"),
+                                ) {
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier
+                                            .size(36.dp)
+                                            .clip(CircleShape)
+                                            .background(MaterialTheme.colorScheme.primaryContainer),
+                                    ) {
+                                        val email = settings.signedInEmail
+                                        if (!email.isNullOrBlank()) {
+                                            Text(
+                                                text = FormatUtils.initialLetter(email),
+                                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            )
+                                        } else {
+                                            SymbolIcon(
+                                                symbol = MaterialSymbols.PERSON,
+                                                contentDescription = stringResource(R.string.cd_profile_avatar),
+                                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                size = 20.dp,
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
 
@@ -367,6 +410,12 @@ fun QuickDropApp(
                                             viewModel.updateVisibilityMode(VisibilityMode.EVERYONE_10_MIN)
                                         }
                                     },
+                                    transferState = transferState,
+                                    onAcceptIncoming = { viewModel.respondIncoming(true) },
+                                    onDeclineIncoming = { viewModel.respondIncoming(false) },
+                                    onCancelTransfer = { viewModel.cancelTransfer() },
+                                    onOpenFile = { viewModel.openFile(it) },
+                                    onDismissTransfer = { viewModel.dismissTransferResult() },
                                 )
                                 QuickDropTab.SEND -> SendScreen(
                                     settings = settings,
@@ -384,11 +433,15 @@ fun QuickDropApp(
                                     },
                                     onEndpointClick = { ep -> viewModel.sendToEndpoint(ep, noLanPortMsg) },
                                     onCancelTransfer = { viewModel.cancelTransfer() },
+                                    nearbyPhoneSignalCount = nearbyPhoneSignalCount,
+                                    nearbyBlePhoneNames = nearbyBlePhoneNames,
+                                    isBluetoothEnabled = isBluetoothEnabled,
                                 )
                                 QuickDropTab.SETTINGS -> SettingsScreen(
                                     settings = settings,
                                     onSignInClick = { launchMicroGSignIn(enableYourDevices = false) },
                                     onSignOutClick = { viewModel.updateSignedInEmail(null) },
+                                    onManageGoogleAccountClick = { openManageGoogleAccount() },
                                     onSaveDeviceName = { viewModel.updateDeviceName(it) },
                                     onSelectVisibility = { mode ->
                                         if (mode == VisibilityMode.YOUR_DEVICES && settings.signedInEmail.isNullOrBlank()) {
@@ -458,6 +511,16 @@ fun QuickDropApp(
         HelpDialog(onDismiss = { showHelpDialog = false })
     }
 
+    if (showProfileDialog) {
+        AccountProfileDialog(
+            signedInEmail = settings.signedInEmail,
+            onManageGoogleAccount = { openManageGoogleAccount() },
+            onSignInOrSwitch = { launchMicroGSignIn(enableYourDevices = false) },
+            onSignOut = { viewModel.updateSignedInEmail(null) },
+            onDismiss = { showProfileDialog = false },
+        )
+    }
+
     if (showMicroGMissingDialog) {
         MicroGMissingDialog(
             onDownload = {
@@ -505,6 +568,7 @@ fun QuickDropApp(
     TransferStateOverlays(
         transferState = transferState,
         showInlineSendProgress = tab == QuickDropTab.SEND,
+        showInlineReceiveInCard = tab == QuickDropTab.RECEIVE,
         onAcceptIncoming = { viewModel.respondIncoming(true) },
         onDeclineIncoming = { viewModel.respondIncoming(false) },
         onCancelTransfer = { viewModel.cancelTransfer() },

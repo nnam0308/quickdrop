@@ -11,6 +11,7 @@ import com.example.QuickDropApplication
 import com.quickdrop.discovery.PermissionHelper
 import com.quickdrop.discovery.QrCodeGenerator
 import com.quickdrop.protocol.AppLanguage
+import com.quickdrop.protocol.DeviceType
 import com.quickdrop.protocol.EndpointInfoCodec
 import com.quickdrop.protocol.NearbyEndpoint
 import com.quickdrop.protocol.QrSharePayload
@@ -83,12 +84,40 @@ class QuickDropViewModel(application: Application) : AndroidViewModel(applicatio
 
     val isDiscovering: StateFlow<Boolean> = container.nsdManager.isDiscovering
 
-    val nearbyEndpoints: StateFlow<List<NearbyEndpoint>> = combine(
+    val nearbyEndpoints: StateFlow<List<NearbyEndpoint>> = container.nsdManager.discoveredEndpoints
+
+    val nearbyBlePhoneNames: StateFlow<List<String>> = combine(
         container.nsdManager.discoveredEndpoints,
-        container.wifiDirectManager.peers,
-    ) { mdns, p2p ->
-        (mdns + p2p).distinctBy { "${it.host}:${it.port}:${it.displayName}" }
+        container.bleManager.nearbyFastAds,
+    ) { mdns, fastAds ->
+        val mdnsIds = mdns.mapTo(HashSet()) { it.endpointId }
+        val mdnsNames = mdns.mapTo(HashSet()) { it.displayName.lowercase() }
+        fastAds
+            .filter { !mdnsIds.contains(it.endpointId) && !mdnsNames.contains(it.endpointInfo.displayName.lowercase()) }
+            .map { it.endpointInfo.displayName }
+            .distinct()
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val nearbyPhoneSignalCount: StateFlow<Int> = combine(
+        container.nsdManager.discoveredEndpoints,
+        container.bleManager.nearbyWakeupCount,
+        container.wifiDirectManager.peers,
+    ) { mdns, bleCount, p2p ->
+        val mdnsPhones = mdns.count { it.deviceType == DeviceType.PHONE || it.deviceType == DeviceType.TABLET }
+        if (mdnsPhones > 0) {
+            0
+        } else {
+            val mdnsNames = mdns.mapTo(HashSet()) { it.displayName.lowercase() }
+            val unmatchedP2pPhones = p2p.count {
+                (it.deviceType == DeviceType.PHONE || it.deviceType == DeviceType.TABLET) &&
+                    !mdnsNames.contains(it.displayName.lowercase())
+            }
+            maxOf(bleCount, unmatchedP2pPhones)
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
+    private val _isBluetoothEnabled = MutableStateFlow(container.bleManager.isBluetoothEnabled())
+    val isBluetoothEnabled: StateFlow<Boolean> = _isBluetoothEnabled.asStateFlow()
 
     private val _missingPermissions = MutableStateFlow<List<String>>(emptyList())
     val missingPermissions: StateFlow<List<String>> = _missingPermissions.asStateFlow()
@@ -100,9 +129,30 @@ class QuickDropViewModel(application: Application) : AndroidViewModel(applicatio
     val microgReleaseState: StateFlow<MicroGReleaseUiState?> = _microgReleaseState.asStateFlow()
 
     private val ownEndpointId = EndpointInfoCodec.generateEndpointId()
+    private var lastBleProbeEpochMs = 0L
+    private var lastBleNudgeEpochMs = 0L
 
     init {
         refreshPermissions()
+        container.bleManager.onNewNearbyBeaconDetected = {
+            val now = System.currentTimeMillis()
+            if (_selectedTab.value == QuickDropTab.SEND) {
+                if (now - lastBleProbeEpochMs >= 3_000L) {
+                    lastBleProbeEpochMs = now
+                    container.nsdManager.sendActiveProbe()
+                }
+                val hasPhoneLanPeer = container.nsdManager.discoveredEndpoints.value.any {
+                    it.deviceType == DeviceType.PHONE || it.deviceType == DeviceType.TABLET
+                }
+                if (!hasPhoneLanPeer && now - lastBleNudgeEpochMs >= 12_000L) {
+                    lastBleNudgeEpochMs = now
+                    container.nsdManager.restartDiscovery(
+                        excludeEndpointId = ownEndpointId,
+                        additionalExcludedIds = setOfNotNull(QuickDropForegroundService.activeEndpointId),
+                    )
+                }
+            }
+        }
     }
 
     fun selectTab(tab: QuickDropTab) {
@@ -110,12 +160,16 @@ class QuickDropViewModel(application: Application) : AndroidViewModel(applicatio
         when (tab) {
             QuickDropTab.SEND -> startDiscovery()
             QuickDropTab.RECEIVE,
-            QuickDropTab.SETTINGS -> ensureServiceMatchesVisibility()
+            QuickDropTab.SETTINGS -> {
+                stopDiscovery()
+                ensureServiceMatchesVisibility()
+            }
         }
     }
 
     fun refreshPermissions() {
         _missingPermissions.value = PermissionHelper.missingPermissions(app, PermissionHelper.allRequiredPermissions())
+        _isBluetoothEnabled.value = container.bleManager.isBluetoothEnabled()
     }
 
     fun startDiscovery() {
@@ -123,7 +177,11 @@ class QuickDropViewModel(application: Application) : AndroidViewModel(applicatio
         if (!PermissionHelper.hasLocalNetworkPermission(app) && !PermissionHelper.hasWifiDirectPermission(app)) {
             return
         }
-        container.nsdManager.startDiscovery(excludeEndpointId = ownEndpointId)
+        container.nsdManager.startDiscovery(
+            excludeEndpointId = ownEndpointId,
+            additionalExcludedIds = setOfNotNull(QuickDropForegroundService.activeEndpointId),
+        )
+        container.nsdManager.sendActiveProbe()
         container.bleManager.startWakeupScanning()
         container.wifiDirectManager.startPeerDiscovery()
     }
@@ -251,6 +309,7 @@ class QuickDropViewModel(application: Application) : AndroidViewModel(applicatio
     fun updateDeviceName(name: String) {
         viewModelScope.launch {
             container.preferences.setDeviceName(name)
+            QuickDropForegroundService.refreshAdvertising(app)
         }
     }
 
@@ -355,6 +414,7 @@ class QuickDropViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     override fun onCleared() {
+        container.bleManager.onNewNearbyBeaconDetected = null
         stopDiscovery()
         super.onCleared()
     }

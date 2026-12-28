@@ -17,14 +17,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AccountCircle
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -63,6 +57,7 @@ fun SettingsScreen(
     settings: UserSettings,
     onSignInClick: () -> Unit,
     onSignOutClick: () -> Unit,
+    onManageGoogleAccountClick: () -> Unit,
     onSaveDeviceName: (String) -> Unit,
     onSelectVisibility: (VisibilityMode) -> Unit,
     onPickSaveFolder: () -> Unit,
@@ -115,11 +110,11 @@ fun SettingsScreen(
                                 color = MaterialTheme.colorScheme.onPrimaryContainer,
                             )
                         } else {
-                            Icon(
-                                imageVector = Icons.Outlined.AccountCircle,
+                            SymbolIcon(
+                                symbol = MaterialSymbols.ACCOUNT_CIRCLE,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.size(24.dp),
+                                size = 26.dp,
                             )
                         }
                     }
@@ -146,9 +141,32 @@ fun SettingsScreen(
 
                 Spacer(Modifier.height(14.dp))
 
-                Row(
+                if (!signedInEmail.isNullOrBlank()) {
+                    OutlinedButton(
+                        onClick = onManageGoogleAccountClick,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 48.dp)
+                            .testTag("manage_google_account_button"),
+                    ) {
+                        SymbolIcon(
+                            symbol = MaterialSymbols.MANAGE_ACCOUNTS,
+                            contentDescription = null,
+                            size = 20.dp,
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.action_manage_google_account),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
+                }
+
+                FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     if (signedInEmail.isNullOrBlank()) {
                         Button(
@@ -213,11 +231,11 @@ fun SettingsScreen(
                             .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.primaryContainer),
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Edit,
+                        SymbolIcon(
+                            symbol = MaterialSymbols.EDIT,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(22.dp),
+                            size = 22.dp,
                         )
                     }
                     Spacer(Modifier.width(14.dp))
@@ -374,11 +392,11 @@ fun SettingsScreen(
                             .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.primaryContainer),
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Folder,
+                        SymbolIcon(
+                            symbol = MaterialSymbols.FOLDER,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(22.dp),
+                            size = 22.dp,
                         )
                     }
                     Spacer(Modifier.width(14.dp))
@@ -448,11 +466,11 @@ fun SettingsScreen(
                             .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.primaryContainer),
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Language,
+                        SymbolIcon(
+                            symbol = MaterialSymbols.LANGUAGE,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(22.dp),
+                            size = 22.dp,
                         )
                     }
                     Spacer(Modifier.width(14.dp))

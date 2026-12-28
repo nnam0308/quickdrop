@@ -42,6 +42,11 @@ sealed interface TransferUiState {
         val offer: TransferOffer,
     ) : TransferUiState
 
+    data class IncomingDeclined(
+        val offer: TransferOffer,
+        val cancelledBySender: Boolean = false,
+    ) : TransferUiState
+
     data class AwaitingAcceptance(
         val peerEndpointId: String,
         val peerHost: String,
@@ -66,6 +71,7 @@ sealed interface TransferUiState {
         val peerEndpointId: String = "",
         val peerHost: String = "",
         val peerPort: Int = 0,
+        val offer: TransferOffer? = null,
     ) : TransferUiState {
         val progress: Float
             get() = if (totalBytes <= 0L) 0f else (completedBytes.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f)
@@ -76,10 +82,12 @@ sealed interface TransferUiState {
         val peerName: String,
         val files: List<CompletedFileRef>,
         val totalBytes: Long,
+        val offer: TransferOffer? = null,
     ) : TransferUiState
 
     data class Error(
         val reason: String,
         val peerName: String = "",
+        val offer: TransferOffer? = null,
     ) : TransferUiState
 }

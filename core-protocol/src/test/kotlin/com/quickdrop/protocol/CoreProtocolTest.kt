@@ -358,4 +358,120 @@ class CoreProtocolTest {
         assertEquals(3, OsType.WINDOWS.code)
         assertEquals(OsType.WINDOWS, OsType.fromCode(3))
     }
+
+    @Test
+    fun `EndpointInfoCodec decodes padded or standard Base64 and BLE 0xFEF3 Fast Advertisements`() {
+        val rawInfo = EndpointInfoCodec.encodeRawEndpointInfo(
+            displayName = "Galaxy S24",
+            deviceType = DeviceType.PHONE,
+            visible = true,
+        )
+        val stdBase64WithPadding = java.util.Base64.getEncoder().encodeToString(rawInfo)
+        val decodedTxt = EndpointInfoCodec.decodeEndpointInfo(" \"$stdBase64WithPadding\" ")
+        assertNotNull(decodedTxt)
+        assertEquals("Galaxy S24", decodedTxt!!.displayName)
+        assertEquals(DeviceType.PHONE, decodedTxt.deviceType)
+        assertTrue(decodedTxt.isVisible)
+
+        val paddedServiceName = "${EndpointInfoCodec.encodeServiceName("AB99")}=="
+        assertEquals("AB99", EndpointInfoCodec.decodeEndpointIdFromServiceName(paddedServiceName))
+
+        val bleFastPacket = byteArrayOf(0x4A, 'A'.code.toByte(), 'B'.code.toByte(), '9'.code.toByte(), '9'.code.toByte(), rawInfo.size.toByte()) + rawInfo
+        val bleDecoded = EndpointInfoCodec.decodeBleFastAdvertisement(bleFastPacket)
+        assertNotNull(bleDecoded)
+        assertEquals("AB99", bleDecoded!!.endpointId)
+        assertEquals("Galaxy S24", bleDecoded.endpointInfo.displayName)
+        assertEquals(DeviceType.PHONE, bleDecoded.endpointInfo.deviceType)
+
+        // Hidden or non-fast-adv packet must return null
+        val nonFast = bleFastPacket.copyOf().apply { this[0] = 0x48 }
+        assertEquals(null, EndpointInfoCodec.decodeBleFastAdvertisement(nonFast))
+    }
+
+    @Test
+    fun `MdnsWireCodec encodes QU PTR query and decodes compressed PTR SRV TXT A responses`() {
+        val query = MdnsWireCodec.encodePtrQuery(unicastResponse = true, transactionId = 0x1234)
+        assertEquals(0x12, query[0].toInt() and 0xFF)
+        assertEquals(0x34, query[1].toInt() and 0xFF)
+        assertEquals(1, ((query[4].toInt() and 0xFF) shl 8) or (query[5].toInt() and 0xFF))
+        // Last two bytes are QCLASS with QU unicast-response bit (0x8001)
+        assertEquals(0x80, query[query.size - 2].toInt() and 0xFF)
+        assertEquals(0x01, query[query.size - 1].toInt() and 0xFF)
+
+        // Build a synthetic mDNS response with DNS compression pointers
+        val serviceName = EndpointInfoCodec.encodeServiceName("PX10")
+        val txtValue = EndpointInfoCodec.encodeEndpointInfo("Pixel 10", DeviceType.PHONE, visible = true)
+        val txtPair = "n=$txtValue".toByteArray(Charsets.UTF_8)
+
+        val out = ByteArrayOutputStream()
+        fun u16(v: Int) { out.write((v ushr 8) and 0xFF); out.write(v and 0xFF) }
+        fun u32(v: Long) { u16((v ushr 16).toInt()); u16(v.toInt()) }
+        fun label(s: String) {
+            val b = s.toByteArray(Charsets.UTF_8)
+            out.write(b.size); out.write(b)
+        }
+
+        // Header: ID=0x1234, Flags=0x8400 (response), QD=0, AN=1, NS=0, AR=3
+        u16(0x1234); u16(0x8400); u16(0); u16(1); u16(0); u16(3)
+        // PTR answer at offset 12: _FC9F5ED42C8A._tcp.local. -> <serviceName>.<ptr to 12>
+        val serviceTypeOffset = out.size()
+        label("_FC9F5ED42C8A"); label("_tcp"); label("local"); out.write(0)
+        u16(MdnsWireCodec.TYPE_PTR); u16(MdnsWireCodec.CLASS_IN); u32(120)
+        val ptrRdata = ByteArrayOutputStream().apply {
+            val b = serviceName.toByteArray(Charsets.UTF_8)
+            write(b.size); write(b)
+            write(0xC0); write(serviceTypeOffset)
+        }.toByteArray()
+        val instanceOffset = out.size() + 2
+        u16(ptrRdata.size); out.write(ptrRdata)
+
+        // SRV additional: instance -> pixel10.local.:45678
+        out.write(0xC0); out.write(instanceOffset)
+        u16(MdnsWireCodec.TYPE_SRV); u16(MdnsWireCodec.CLASS_IN); u32(120)
+        val hostOffset = out.size() + 2 + 6
+        val srvRdata = ByteArrayOutputStream().apply {
+            write(0); write(0); write(0); write(0)
+            write((45678 ushr 8) and 0xFF); write(45678 and 0xFF)
+            val h = "pixel10".toByteArray(Charsets.UTF_8)
+            write(h.size); write(h)
+            val l = "local".toByteArray(Charsets.UTF_8)
+            write(l.size); write(l)
+            write(0)
+        }.toByteArray()
+        u16(srvRdata.size); out.write(srvRdata)
+
+        // TXT additional: instance -> n=<txtValue>
+        out.write(0xC0); out.write(instanceOffset)
+        u16(MdnsWireCodec.TYPE_TXT); u16(MdnsWireCodec.CLASS_IN); u32(120)
+        u16(txtPair.size + 1); out.write(txtPair.size); out.write(txtPair)
+
+        // A additional: pixel10.local. -> 192.168.1.55
+        out.write(0xC0); out.write(hostOffset)
+        u16(MdnsWireCodec.TYPE_A); u16(MdnsWireCodec.CLASS_IN); u32(120)
+        u16(4); out.write(byteArrayOf(192.toByte(), 168.toByte(), 1, 55))
+
+        val parsed = MdnsWireCodec.parseResponse(out.toByteArray())
+        assertNotNull(parsed)
+        assertEquals(1, parsed!!.ptrRecords.size)
+        assertEquals(1, parsed.srvRecords.size)
+        assertEquals(45678, parsed.srvRecords[0].port)
+        assertEquals("pixel10.local", parsed.srvRecords[0].target)
+        assertEquals(1, parsed.txtRecords.size)
+        val decoded = EndpointInfoCodec.decodeEndpointInfo(String(parsed.txtRecords[0].attributes["n"]!!, Charsets.UTF_8))
+        assertEquals("Pixel 10", decoded?.displayName)
+        assertEquals(DeviceType.PHONE, decoded?.deviceType)
+        assertEquals(1, parsed.addressRecords.size)
+        assertEquals("192.168.1.55", parsed.addressRecords[0].address)
+
+        // Canonical instance normalization matches NsdManager short name and full FQDN
+        assertEquals(
+            MdnsWireCodec.canonicalInstanceLabel(serviceName),
+            MdnsWireCodec.canonicalInstanceLabel(parsed.ptrRecords[0].target),
+        )
+        assertTrue(MdnsWireCodec.isQuickShareService(parsed.ptrRecords[0].target))
+
+        // Malformed / query packets return null safely
+        assertEquals(null, MdnsWireCodec.parseResponse(query))
+        assertEquals(null, MdnsWireCodec.parseResponse(byteArrayOf(1, 2, 3)))
+    }
 }

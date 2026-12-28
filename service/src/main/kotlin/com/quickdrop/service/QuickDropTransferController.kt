@@ -34,7 +34,12 @@ object QuickDropTransferController {
         pendingDecision?.complete(accepted)
         pendingDecision = null
         if (!accepted) {
-            _state.value = TransferUiState.Idle
+            val current = _state.value
+            if (current is TransferUiState.IncomingRequest) {
+                _state.value = TransferUiState.IncomingDeclined(current.offer, cancelledBySender = false)
+            } else {
+                _state.value = TransferUiState.Idle
+            }
         }
     }
 

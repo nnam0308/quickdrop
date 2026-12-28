@@ -12,8 +12,8 @@ android {
     applicationId = "com.nnam0308.quickdrop"
     minSdk = 26
     targetSdk = 37
-    versionCode = 250
-    versionName = "1.0_beta_1"
+    versionCode = 400
+    versionName = "1.0 beta 4"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -74,8 +74,9 @@ dependencies {
   implementation(platform(libs.androidx.compose.bom))
   implementation(libs.androidx.activity.compose)
   implementation(libs.androidx.appcompat)
-  implementation(libs.androidx.compose.material.icons.core)
-  implementation(libs.androidx.compose.material.icons.extended)
+  // Replaced by bundled Material Symbols Rounded font (res/font/material_symbols_rounded.ttf):
+  // implementation(libs.androidx.compose.material.icons.core)
+  // implementation(libs.androidx.compose.material.icons.extended)
   implementation(libs.androidx.compose.material3)
   implementation(libs.androidx.compose.ui)
   implementation(libs.androidx.compose.ui.graphics)

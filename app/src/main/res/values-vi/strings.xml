@@ -9,6 +9,7 @@
     <string name="nav_settings">Cài đặt</string>
     <string name="cd_back">Quay lại</string>
     <string name="cd_help">Trợ giúp</string>
+    <string name="cd_profile_avatar">Hồ sơ tài khoản</string>
     <string name="cd_qr_code">Hiện mã QR</string>
     <string name="cd_device_avatar">Ảnh đại diện thiết bị</string>
     <string name="cd_visibility_badge">Trạng thái hiển thị</string>
@@ -35,6 +36,9 @@
     <string name="nearby_searching">Đang tìm thiết bị ở gần…</string>
     <string name="nearby_empty_title">Không thấy thiết bị nào ở gần</string>
     <string name="nearby_empty_hint">Hãy đảm bảo hai thiết bị dùng chung Wi-Fi, đã bật Bluetooth và đặt hiển thị với Mọi người.</string>
+    <string name="nearby_ble_named_hint">Phát hiện tín hiệu Bluetooth từ %1$s — hãy bật Quick Share (Mọi người) trên cùng Wi-Fi hoặc dùng mã QR.</string>
+    <string name="nearby_ble_detected_hint">Phát hiện %1$d tín hiệu điện thoại ở gần — hãy bật Quick Share (Mọi người) trên cùng Wi-Fi hoặc dùng mã QR.</string>
+    <string name="nearby_bluetooth_off_hint">Đang tắt Bluetooth — hãy bật Bluetooth để hỗ trợ đánh thức điện thoại Android ở gần.</string>
     <string name="action_retry">Quét lại</string>
     <string name="device_type_phone">Điện thoại</string>
     <string name="device_type_tablet">Máy tính bảng</string>
@@ -82,6 +86,12 @@
     <!-- Incoming / Transfer / Completed -->
     <string name="incoming_title">Yêu cầu chia sẻ đến</string>
     <string name="incoming_from">%1$s muốn chia sẻ</string>
+    <string name="receive_accept_prompt">Chấp nhận yêu cầu?</string>
+    <string name="receive_declined">Đã từ chối yêu cầu chuyển</string>
+    <string name="receive_cancelled_by_sender">Người gửi đã hủy yêu cầu chuyển</string>
+    <string name="receive_completed">Đã nhận hoàn tất</string>
+    <string name="receive_receiving_pct">Đang nhận… %1$d%%</string>
+    <string name="action_remove_card">Loại bỏ</string>
     <string name="pin_label">Xác nhận mã PIN</string>
     <string name="action_accept">Chấp nhận</string>
     <string name="action_decline">Từ chối</string>
@@ -98,6 +108,25 @@
     <string name="action_dismiss">Đóng</string>
     <string name="no_lan_port_error">Hãy kết nối cùng mạng Wi-Fi hoặc quét mã QR để gửi.</string>
 
+    <plurals name="offer_item_image">
+        <item quantity="other">%1$d hình ảnh (%2$s)</item>
+    </plurals>
+    <plurals name="offer_item_video">
+        <item quantity="other">%1$d video (%2$s)</item>
+    </plurals>
+    <plurals name="offer_item_audio">
+        <item quantity="other">%1$d tệp âm thanh (%2$s)</item>
+    </plurals>
+    <plurals name="offer_item_generic">
+        <item quantity="other">%1$d tệp (%2$s)</item>
+    </plurals>
+    <plurals name="offer_item_link">
+        <item quantity="other">%1$d liên kết</item>
+    </plurals>
+    <plurals name="offer_item_text">
+        <item quantity="other">%1$d văn bản</item>
+    </plurals>
+
     <!-- Settings -->
     <string name="settings_title">Cài đặt</string>
     <string name="settings_account">Tài khoản</string>
@@ -107,6 +136,7 @@
     <string name="action_sign_in">Đăng nhập</string>
     <string name="action_sign_out">Đăng xuất</string>
     <string name="action_switch_account">Đổi tài khoản</string>
+    <string name="action_manage_google_account">Quản lý tài khoản Google của bạn</string>
     <string name="microg_missing_title">MicroG RE chưa được cài đặt</string>
     <string name="microg_missing_body">Cần cài đặt MicroG RE (app.revanced.android.gms) để đăng nhập tài khoản.</string>
     <string name="action_download">Tải xuống</string>
@@ -153,7 +183,7 @@
 
     <!-- Help Dialog -->
     <string name="help_title">Giới thiệu QuickDrop</string>
-    <string name="help_body">QuickDrop tương thích khám phá Quick Share và mã hóa UKEY2 mà không cần Google Play Services.\n\n• mDNS qua Wi-Fi LAN (_FC9F5ED42C8A._tcp.)\n• Hỗ trợ tương thích Samsung và Quick Share trên Windows\n• Đánh thức BLE và dự phòng Wi-Fi Direct\n• Tùy chọn đăng nhập tài khoản qua MicroG RE (app.revanced.android.gms)\n• Phông chữ: Google Sans Flex (OFL 1.1, ROND=100).</string>
+    <string name="help_body">QuickDrop tương thích khám phá Quick Share và mã hóa UKEY2 mà không cần Google Play Services.\n\n• mDNS qua Wi-Fi LAN (_FC9F5ED42C8A._tcp.)\n• Hỗ trợ tương thích Samsung và Quick Share trên Windows\n• Đánh thức BLE và dự phòng Wi-Fi Direct\n• Tùy chọn đăng nhập tài khoản qua MicroG RE (app.revanced.android.gms)\n• Phông chữ: Google Sans Flex (OFL 1.1, ROND=100)\n• Biểu tượng: Material Symbols Rounded.</string>
     <string name="action_close">Đóng</string>
 
     <!-- Share Sheet -->

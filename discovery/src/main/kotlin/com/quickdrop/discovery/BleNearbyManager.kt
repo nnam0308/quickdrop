@@ -10,12 +10,15 @@ import android.bluetooth.le.ScanFilter
 import android.bluetooth.le.ScanResult
 import android.bluetooth.le.ScanSettings
 import android.content.Context
+import android.os.Build
 import android.os.ParcelUuid
 import android.util.Log
+import com.quickdrop.protocol.EndpointInfoCodec
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * BLE wake-up and proximity signaling for Quick Share / Nearby Sharing using service UUID
@@ -31,9 +34,18 @@ class BleNearbyManager(private val context: Context) {
     private val _nearbyWakeupCount = MutableStateFlow(0)
     val nearbyWakeupCount: StateFlow<Int> = _nearbyWakeupCount.asStateFlow()
 
+    private val _nearbyFastAds = MutableStateFlow<List<EndpointInfoCodec.BleFastAdvertisement>>(emptyList())
+    val nearbyFastAds: StateFlow<List<EndpointInfoCodec.BleFastAdvertisement>> = _nearbyFastAds.asStateFlow()
+
     private var advertiseCallback: AdvertiseCallback? = null
-    private var scanCallback: ScanCallback? = null
-    private val seenAddresses = mutableSetOf<String>()
+    private val scanCallbacks = mutableListOf<ScanCallback>()
+    private val seenAddresses = ConcurrentHashMap.newKeySet<String>()
+    private val decodedByAddress = ConcurrentHashMap<String, EndpointInfoCodec.BleFastAdvertisement>()
+
+    @Volatile
+    var onNewNearbyBeaconDetected: ((EndpointInfoCodec.BleFastAdvertisement?) -> Unit)? = null
+
+    fun isBluetoothEnabled(): Boolean = runCatching { bluetoothAdapter?.isEnabled == true }.getOrDefault(false)
 
     @SuppressLint("MissingPermission")
     fun startWakeupAdvertising(endpointId: String) {
@@ -89,36 +101,89 @@ class BleNearbyManager(private val context: Context) {
         val scanner = adapter.bluetoothLeScanner ?: return
         stopWakeupScanning()
         seenAddresses.clear()
+        decodedByAddress.clear()
         _nearbyWakeupCount.value = 0
+        _nearbyFastAds.value = emptyList()
 
-        val filter = ScanFilter.Builder()
-            .setServiceUuid(NEARBY_SERVICE_UUID)
-            .build()
-        val settings = ScanSettings.Builder()
-            .setScanMode(ScanSettings.SCAN_MODE_BALANCED)
-            .build()
+        // Nearby Connections / Quick Share on Pixel & Samsung often puts 0xFEF3 ONLY in AD type 0x16
+        // (Service Data) without repeating it in the Service UUID list (AD type 0x03).
+        val filters = listOf(
+            ScanFilter.Builder().setServiceUuid(NEARBY_SERVICE_UUID).build(),
+            ScanFilter.Builder().setServiceData(NEARBY_SERVICE_UUID, byteArrayOf()).build(),
+        )
 
-        val cb = object : ScanCallback() {
+        fun createCallback(label: String) = object : ScanCallback() {
             override fun onScanResult(callbackType: Int, result: ScanResult) {
-                if (seenAddresses.add(result.device.address)) {
-                    _nearbyWakeupCount.value = seenAddresses.size
-                }
+                handleScanResult(result)
+            }
+
+            override fun onBatchScanResults(results: MutableList<ScanResult>) {
+                results.forEach { handleScanResult(it) }
             }
 
             override fun onScanFailed(errorCode: Int) {
-                Log.w(TAG, "BLE scan failed: $errorCode")
+                Log.w(TAG, "BLE $label scan failed: $errorCode")
             }
         }
-        scanCallback = cb
-        runCatching { scanner.startScan(listOf(filter), settings, cb) }
+
+        // Legacy 1M scan works reliably across all Android vendor chipsets (incl. MediaTek/Vivo)
+        val legacySettings = ScanSettings.Builder()
+            .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
+            .build()
+        val legacyCb = createCallback("legacy")
+        val legacyStarted = runCatching { scanner.startScan(filters, legacySettings, legacyCb) }.isSuccess
+        if (legacyStarted) {
+            synchronized(scanCallbacks) { scanCallbacks.add(legacyCb) }
+        }
+
+        // Also scan BLE 5.0 Extended Advertising when supported by hardware
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && adapter.isLeExtendedAdvertisingSupported) {
+            val extSettings = ScanSettings.Builder()
+                .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
+                .setLegacy(false)
+                .setPhy(ScanSettings.PHY_LE_ALL_SUPPORTED)
+                .build()
+            val extCb = createCallback("extended")
+            val extStarted = runCatching { scanner.startScan(filters, extSettings, extCb) }.isSuccess
+            if (extStarted) {
+                synchronized(scanCallbacks) { scanCallbacks.add(extCb) }
+            }
+        }
+    }
+
+    private fun handleScanResult(result: ScanResult) {
+        val address = result.device?.address ?: return
+        val serviceData = result.scanRecord?.getServiceData(NEARBY_SERVICE_UUID)
+        val decoded = serviceData?.let { EndpointInfoCodec.decodeBleFastAdvertisement(it) }
+        val prevDecoded = decodedByAddress[address]
+        if (decoded != null && decoded != prevDecoded) {
+            decodedByAddress[address] = decoded
+            _nearbyFastAds.value = decodedByAddress.values.distinctBy { it.endpointId }
+            Log.i(TAG, "Decoded 0xFEF3 fast ad from $address: ${decoded.endpointInfo.displayName} (${decoded.endpointInfo.deviceType})")
+            onNewNearbyBeaconDetected?.invoke(decoded)
+        }
+        val isNew = seenAddresses.add(address)
+        if (isNew) {
+            _nearbyWakeupCount.value = seenAddresses.size
+            Log.d(
+                TAG,
+                "Detected 0xFEF3 BLE beacon from $address (dataLen=${serviceData?.size ?: 0}, fastAd=${decoded?.endpointInfo?.displayName})"
+            )
+            onNewNearbyBeaconDetected?.invoke(decoded)
+        }
     }
 
     @SuppressLint("MissingPermission")
     fun stopWakeupScanning() {
-        val cb = scanCallback ?: return
-        scanCallback = null
+        val callbacksToStop = synchronized(scanCallbacks) {
+            scanCallbacks.toList().also { scanCallbacks.clear() }
+        }
+        if (callbacksToStop.isEmpty()) return
         if (PermissionHelper.hasBluetoothScanPermission(context)) {
-            runCatching { bluetoothAdapter?.bluetoothLeScanner?.stopScan(cb) }
+            val scanner = bluetoothAdapter?.bluetoothLeScanner
+            callbacksToStop.forEach { cb ->
+                runCatching { scanner?.stopScan(cb) }
+            }
         }
     }
 

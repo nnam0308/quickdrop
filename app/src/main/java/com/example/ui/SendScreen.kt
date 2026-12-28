@@ -21,24 +21,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.DevicesOther
-import androidx.compose.material.icons.outlined.Laptop
-import androidx.compose.material.icons.outlined.Smartphone
-import androidx.compose.material.icons.outlined.TabletAndroid
-import androidx.compose.material.icons.rounded.AttachFile
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.KeyboardArrowUp
-import androidx.compose.material.icons.rounded.QrCode2
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
@@ -145,6 +130,9 @@ fun SendScreen(
     onEndpointClick: (NearbyEndpoint) -> Unit,
     onCancelTransfer: () -> Unit,
     modifier: Modifier = Modifier,
+    nearbyPhoneSignalCount: Int = 0,
+    nearbyBlePhoneNames: List<String> = emptyList(),
+    isBluetoothEnabled: Boolean = true,
 ) {
     val hasFiles = selectedItems.isNotEmpty()
     val totalBytes = selectedItems.sumOf { it.sizeBytes }
@@ -248,12 +236,12 @@ fun SendScreen(
                                 else MaterialTheme.colorScheme.primaryContainer
                             ),
                     ) {
-                        Icon(
-                            imageVector = if (hasFiles) Icons.Rounded.Check else Icons.Rounded.AttachFile,
+                        SymbolIcon(
+                            symbol = if (hasFiles) MaterialSymbols.CHECK else MaterialSymbols.ATTACH_FILE,
                             contentDescription = stringResource(R.string.cd_select_files),
                             tint = if (hasFiles) MaterialTheme.colorScheme.onSurface
                             else MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(24.dp),
+                            size = 24.dp,
                         )
                     }
 
@@ -301,12 +289,13 @@ fun SendScreen(
                                 onClick = { filesExpanded = !filesExpanded },
                                 modifier = Modifier.testTag("expand_selected_files_button"),
                             ) {
-                                Icon(
-                                    imageVector = if (filesExpanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
+                                SymbolIcon(
+                                    symbol = if (filesExpanded) MaterialSymbols.KEYBOARD_ARROW_UP else MaterialSymbols.KEYBOARD_ARROW_DOWN,
                                     contentDescription = stringResource(
                                         if (filesExpanded) R.string.cd_collapse_files else R.string.cd_expand_files
                                     ),
                                     tint = MaterialTheme.colorScheme.onSurface,
+                                    size = 24.dp,
                                 )
                             }
                         }
@@ -329,11 +318,11 @@ fun SendScreen(
                                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                                     .padding(horizontal = 12.dp, vertical = 10.dp),
                             ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Description,
+                                SymbolIcon(
+                                    symbol = MaterialSymbols.DESCRIPTION,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(18.dp),
+                                    size = 18.dp,
                                 )
                                 Spacer(Modifier.width(10.dp))
                                 Text(
@@ -368,10 +357,10 @@ fun SendScreen(
                             enabled = !isBusySending,
                             modifier = Modifier.testTag("clear_files_button"),
                         ) {
-                            Icon(
-                                imageVector = Icons.Outlined.DeleteOutline,
+                            SymbolIcon(
+                                symbol = MaterialSymbols.DELETE,
                                 contentDescription = null,
-                                modifier = Modifier.size(18.dp),
+                                size = 18.dp,
                             )
                             Spacer(Modifier.width(6.dp))
                             Text(stringResource(R.string.action_clear_files))
@@ -424,7 +413,7 @@ fun SendScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 14.dp),
             ) {
-                // Top row with QR tonal pill button on right
+                // Top row with scan status, refresh button, and QR tonal pill button
                 Row(
                     horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically,
@@ -432,7 +421,21 @@ fun SendScreen(
                 ) {
                     if (isDiscovering && endpoints.isNotEmpty() && !isBusySending) {
                         LoadingIndicator(modifier = Modifier.size(28.dp))
-                        Spacer(Modifier.width(8.dp))
+                        Spacer(Modifier.width(4.dp))
+                    }
+                    if (!isBusySending) {
+                        IconButton(
+                            onClick = onRetryScan,
+                            modifier = Modifier.testTag("refresh_scan_button"),
+                        ) {
+                            SymbolIcon(
+                                symbol = MaterialSymbols.REFRESH,
+                                contentDescription = stringResource(R.string.action_retry),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                size = 24.dp,
+                            )
+                        }
+                        Spacer(Modifier.width(4.dp))
                     }
                     Surface(
                         shape = CircleShape,
@@ -446,11 +449,11 @@ fun SendScreen(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier.size(width = 64.dp, height = 48.dp),
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.QrCode2,
+                            SymbolIcon(
+                                symbol = MaterialSymbols.QR_CODE_2,
                                 contentDescription = stringResource(R.string.cd_qr_code),
                                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.size(22.dp),
+                                size = 22.dp,
                             )
                         }
                     }
@@ -517,10 +520,10 @@ fun SendScreen(
                                     onClick = onCancelTransfer,
                                     modifier = Modifier.testTag("inline_cancel_send_button"),
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Close,
+                                    SymbolIcon(
+                                        symbol = MaterialSymbols.CLOSE,
                                         contentDescription = null,
-                                        modifier = Modifier.size(16.dp),
+                                        size = 16.dp,
                                     )
                                     Spacer(Modifier.width(4.dp))
                                     Text(stringResource(R.string.action_cancel))
@@ -572,13 +575,41 @@ fun SendScreen(
                                 enabled = hasFiles,
                                 modifier = Modifier.testTag("retry_scan_button"),
                             ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Refresh,
+                                SymbolIcon(
+                                    symbol = MaterialSymbols.REFRESH,
                                     contentDescription = stringResource(R.string.action_retry),
                                     tint = MaterialTheme.colorScheme.primary,
+                                    size = 24.dp,
                                 )
                             }
                         }
+                    }
+                }
+
+                if (!isBusySending) {
+                    val hintMessage = when {
+                        nearbyBlePhoneNames.isNotEmpty() -> stringResource(
+                            R.string.nearby_ble_named_hint,
+                            nearbyBlePhoneNames.joinToString(", "),
+                        )
+                        nearbyPhoneSignalCount > 0 -> stringResource(
+                            R.string.nearby_ble_detected_hint,
+                            nearbyPhoneSignalCount,
+                        )
+                        !isBluetoothEnabled -> stringResource(R.string.nearby_bluetooth_off_hint)
+                        else -> null
+                    }
+                    if (hintMessage != null) {
+                        Spacer(Modifier.height(10.dp))
+                        Text(
+                            text = hintMessage,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 8.dp),
+                        )
                     }
                 }
             }
@@ -595,11 +626,11 @@ fun NearbyDeviceItem(
     status: DeviceTransferStatus = DeviceTransferStatus.Idle,
     dimmed: Boolean = false,
 ) {
-    val icon = when (endpoint.deviceType) {
-        DeviceType.PHONE -> Icons.Outlined.Smartphone
-        DeviceType.TABLET -> Icons.Outlined.TabletAndroid
-        DeviceType.LAPTOP -> Icons.Outlined.Laptop
-        DeviceType.UNKNOWN -> Icons.Outlined.DevicesOther
+    val deviceSymbol = when (endpoint.deviceType) {
+        DeviceType.PHONE -> MaterialSymbols.SMARTPHONE
+        DeviceType.TABLET -> MaterialSymbols.TABLET_ANDROID
+        DeviceType.LAPTOP -> MaterialSymbols.LAPTOP
+        DeviceType.UNKNOWN -> MaterialSymbols.DEVICES_OTHER
     }
     val typeLabel = when (endpoint.deviceType) {
         DeviceType.PHONE -> stringResource(R.string.device_type_phone)
@@ -663,12 +694,12 @@ fun NearbyDeviceItem(
                         else MaterialTheme.colorScheme.surfaceContainerHighest
                     ),
             ) {
-                Icon(
-                    imageVector = icon,
+                SymbolIcon(
+                    symbol = deviceSymbol,
                     contentDescription = typeLabel,
                     tint = if (isActive) MaterialTheme.colorScheme.onPrimaryContainer
                     else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(if (isActive) 28.dp else 30.dp),
+                    size = if (isActive) 28.dp else 30.dp,
                 )
             }
         }
