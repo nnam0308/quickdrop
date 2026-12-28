@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.Outline
 import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -19,10 +20,14 @@ import android.text.TextUtils
 import android.util.Log
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.View
+import android.view.ViewOutlineProvider
 import android.view.WindowInsets
 import android.view.WindowManager
 import android.view.animation.PathInterpolator
 import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.res.ResourcesCompat
@@ -36,6 +41,8 @@ import com.quickdrop.service.FileStorageManager
 import com.quickdrop.service.QuickDropTransferController
 import com.quickdrop.service.TransferUiState
 import java.util.Locale
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Displays a Material 3 Expressive rounded floating popup directly below the Android status bar
@@ -47,6 +54,8 @@ import java.util.Locale
 object IncomingOfferOverlayManager {
     private const val TAG = "QuickDropOverlay"
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val previewExecutor = Executors.newCachedThreadPool()
+    private val renderGeneration = AtomicInteger(0)
 
     private var currentRoot: FrameLayout? = null
     private var currentCard: LinearLayout? = null
@@ -91,6 +100,7 @@ object IncomingOfferOverlayManager {
 
     fun updateState(appContext: Context, state: TransferUiState) {
         mainHandler.post {
+            if (com.example.IncomingOfferLockActivity.isActive) return@post
             if (!Settings.canDrawOverlays(appContext)) return@post
             when (state) {
                 is TransferUiState.Transferring -> {
@@ -480,6 +490,18 @@ object IncomingOfferOverlayManager {
             ).first
         )
 
+        val generation = renderGeneration.incrementAndGet()
+        val imageItems = ImagePreviewUtils.filterImageFiles(state.files)
+        if (imageItems.isNotEmpty()) {
+            card.addView(
+                buildOverlayImagePreviewStrip(appContext, res, imageItems, generation),
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                ).apply { topMargin = res.dp(14f) },
+            )
+        }
+
         state.offer?.let { offer ->
             card.addView(
                 buildPreviewInnerCard(
@@ -492,7 +514,7 @@ object IncomingOfferOverlayManager {
                 LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT,
-                ).apply { topMargin = res.dp(16f) },
+                ).apply { topMargin = res.dp(12f) },
             )
         }
 
@@ -797,7 +819,114 @@ object IncomingOfferOverlayManager {
         setStroke((1f * density).toInt().coerceAtLeast(1), palette.cardBorder)
     }
 
+    private fun buildOverlayImagePreviewStrip(
+        appContext: Context,
+        res: OverlayResources,
+        images: List<ImagePreviewItem>,
+        generation: Int,
+    ): View {
+        val ctx = res.localizedCtx
+        val p = res.palette
+
+        fun roundedClipView(radiusDp: Float): FrameLayout = FrameLayout(ctx).apply {
+            val radiusPx = res.dpF(radiusDp)
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = radiusPx
+                setColor(p.previewBackground)
+            }
+            outlineProvider = object : ViewOutlineProvider() {
+                override fun getOutline(view: View, outline: Outline) {
+                    outline.setRoundRect(0, 0, view.width, view.height, radiusPx)
+                }
+            }
+            clipToOutline = true
+        }
+
+        fun addAsyncImage(container: FrameLayout, item: ImagePreviewItem, targetW: Int, targetH: Int) {
+            val placeholder = createSymbolTextView(res, MaterialSymbols.IMAGE, 28f, p.onSurfaceVariant)
+            container.addView(
+                placeholder,
+                FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    Gravity.CENTER,
+                ),
+            )
+            val imageView = ImageView(ctx).apply {
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                visibility = View.GONE
+            }
+            container.addView(
+                imageView,
+                FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                ),
+            )
+            previewExecutor.execute {
+                val bmp = ImagePreviewUtils.loadThumbnail(appContext, item.uri, targetW, targetH)
+                if (bmp != null) {
+                    mainHandler.post {
+                        if (renderGeneration.get() == generation && currentRoot != null) {
+                            imageView.setImageBitmap(bmp)
+                            imageView.visibility = View.VISIBLE
+                            placeholder.visibility = View.GONE
+                        }
+                    }
+                }
+            }
+        }
+
+        return if (images.size == 1) {
+            roundedClipView(16f).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    res.dp(156f),
+                )
+                addAsyncImage(this, images.first(), res.dp(360f), res.dp(156f))
+            }
+        } else {
+            val maxShown = 6
+            val shown = images.take(maxShown)
+            val remaining = (images.size - maxShown).coerceAtLeast(0)
+            val cellSize = res.dp(84f)
+            val row = LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+            }
+            shown.forEachIndexed { idx, item ->
+                val cell = roundedClipView(14f)
+                addAsyncImage(cell, item, cellSize * 2, cellSize * 2)
+                if (remaining > 0 && idx == shown.lastIndex) {
+                    val overlay = createRoundedTextView(res, weight = 600, sizeSp = 16f, color = Color.WHITE).apply {
+                        text = "+$remaining"
+                        gravity = Gravity.CENTER
+                        setBackgroundColor(Color.parseColor("#85000000"))
+                    }
+                    cell.addView(
+                        overlay,
+                        FrameLayout.LayoutParams(
+                            FrameLayout.LayoutParams.MATCH_PARENT,
+                            FrameLayout.LayoutParams.MATCH_PARENT,
+                        ),
+                    )
+                }
+                row.addView(
+                    cell,
+                    LinearLayout.LayoutParams(cellSize, cellSize).apply {
+                        if (idx > 0) marginStart = res.dp(8f)
+                    },
+                )
+            }
+            HorizontalScrollView(ctx).apply {
+                isHorizontalScrollBarEnabled = false
+                addView(row)
+            }
+        }
+    }
+
     private fun removeImmediate(appContext: Context) {
+        renderGeneration.incrementAndGet()
         val root = currentRoot ?: return
         currentCard?.animate()?.cancel()
         currentRoot = null

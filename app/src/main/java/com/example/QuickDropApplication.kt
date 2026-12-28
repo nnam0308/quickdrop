@@ -2,10 +2,14 @@ package com.example
 
 import android.app.Activity
 import android.app.Application
+import android.app.KeyguardManager
 import android.app.LocaleManager
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.os.LocaleList
+import android.os.PowerManager
+import android.util.Log
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
 import com.example.ui.IncomingOfferOverlayManager
@@ -44,13 +48,21 @@ class QuickDropApplication : Application() {
         container = AppContainer(this)
 
         IncomingOfferOverlayBridge.onShowIncomingOffer = { offer ->
-            IncomingOfferOverlayManager.show(this, offer)
+            if (isScreenOffOrLocked()) {
+                wakeScreenBriefly()
+                launchLockScreenPopup()
+            } else {
+                IncomingOfferOverlayManager.show(this, offer)
+            }
         }
         IncomingOfferOverlayBridge.onUpdateTransferState = { state ->
-            IncomingOfferOverlayManager.updateState(this, state)
+            if (!IncomingOfferLockActivity.isActive) {
+                IncomingOfferOverlayManager.updateState(this, state)
+            }
         }
         IncomingOfferOverlayBridge.onDismissIncomingOffer = {
             IncomingOfferOverlayManager.dismiss(this)
+            IncomingOfferLockActivity.dismissIfActive()
         }
 
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
@@ -59,6 +71,7 @@ class QuickDropApplication : Application() {
                     mainActivityStartedCount++
                     IncomingOfferOverlayBridge.isAppInForeground = true
                     IncomingOfferOverlayManager.dismiss(this@QuickDropApplication)
+                    IncomingOfferLockActivity.dismissIfActive()
                 }
             }
 
@@ -79,6 +92,46 @@ class QuickDropApplication : Application() {
         appScope.launch {
             val settings = container.preferences.settingsFlow.first()
             applyAppLanguage(this@QuickDropApplication, settings.language)
+        }
+    }
+
+    private fun isScreenOffOrLocked(): Boolean {
+        val pm = getSystemService(PowerManager::class.java)
+        val km = getSystemService(KeyguardManager::class.java)
+        val interactive = pm?.isInteractive ?: true
+        val locked = km?.isKeyguardLocked ?: false
+        return !interactive || locked
+    }
+
+    private fun wakeScreenBriefly() {
+        runCatching {
+            val pm = getSystemService(PowerManager::class.java) ?: return
+            @Suppress("DEPRECATION")
+            val wakeLock = pm.newWakeLock(
+                PowerManager.SCREEN_BRIGHT_WAKE_LOCK or
+                    PowerManager.ACQUIRE_CAUSES_WAKEUP or
+                    PowerManager.ON_AFTER_RELEASE,
+                "quickdrop:incoming_offer_wake",
+            )
+            wakeLock.setReferenceCounted(false)
+            wakeLock.acquire(15_000L)
+        }.onFailure { err ->
+            Log.w("QuickDropApp", "Failed to acquire wake lock for incoming offer", err)
+        }
+    }
+
+    private fun launchLockScreenPopup() {
+        runCatching {
+            val intent = Intent(this, IncomingOfferLockActivity::class.java).apply {
+                addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or
+                        Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                        Intent.FLAG_ACTIVITY_CLEAR_TOP,
+                )
+            }
+            startActivity(intent)
+        }.onFailure { err ->
+            Log.w("QuickDropApp", "Failed to launch lock-screen incoming offer activity", err)
         }
     }
 

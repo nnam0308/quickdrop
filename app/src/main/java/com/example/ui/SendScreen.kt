@@ -135,6 +135,7 @@ fun SendScreen(
     isBluetoothEnabled: Boolean = true,
 ) {
     val hasFiles = selectedItems.isNotEmpty()
+    val imageItems = remember(selectedItems) { ImagePreviewUtils.filterImageItems(selectedItems) }
     val totalBytes = selectedItems.sumOf { it.sizeBytes }
     val isBusySending = transferState is TransferUiState.AwaitingAcceptance ||
         (transferState is TransferUiState.Transferring && transferState.direction == TransferDirection.SENDING)
@@ -302,6 +303,17 @@ fun SendScreen(
                     }
                 }
 
+                if (hasFiles && imageItems.isNotEmpty()) {
+                    Spacer(Modifier.height(14.dp))
+                    ImagePreviewStrip(
+                        images = imageItems,
+                        singleHeight = 152.dp,
+                        multiSize = 84.dp,
+                        cornerRadius = 18.dp,
+                        testTagPrefix = "send_image_preview",
+                    )
+                }
+
                 AnimatedVisibility(visible = hasFiles && filesExpanded) {
                     Column(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -310,6 +322,8 @@ fun SendScreen(
                             .padding(top = 14.dp),
                     ) {
                         selectedItems.take(6).forEach { item ->
+                            val isImage = item.uri != null && !item.isTextOrUrl &&
+                                ImagePreviewUtils.isImageFile(item.mimeType, item.displayName)
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier
@@ -318,12 +332,21 @@ fun SendScreen(
                                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                                     .padding(horizontal = 12.dp, vertical = 10.dp),
                             ) {
-                                SymbolIcon(
-                                    symbol = MaterialSymbols.DESCRIPTION,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    size = 18.dp,
-                                )
+                                if (isImage && item.uri != null) {
+                                    ImageThumbnailBox(
+                                        uri = item.uri!!,
+                                        contentDescription = item.displayName,
+                                        size = 32.dp,
+                                        cornerRadius = 8.dp,
+                                    )
+                                } else {
+                                    SymbolIcon(
+                                        symbol = MaterialSymbols.DESCRIPTION,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        size = 18.dp,
+                                    )
+                                }
                                 Spacer(Modifier.width(10.dp))
                                 Text(
                                     text = if (item.parentFolder.isNotEmpty()) "${item.parentFolder}/${item.displayName}" else item.displayName,

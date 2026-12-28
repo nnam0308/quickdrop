@@ -42,6 +42,9 @@
     <!-- Floating confirmation popup below status bar when app is in background or closed -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
+    <!-- Wake screen automatically to show incoming confirmation popup on lock screen -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
     <uses-feature android:name="android.hardware.wifi.direct" android:required="false" />
 
@@ -91,6 +94,16 @@
                 <data android:mimeType="*/*" />
             </intent-filter>
         </activity>
+
+        <!-- Lock-screen incoming transfer confirmation popup (auto wakes screen) -->
+        <activity
+            android:name=".IncomingOfferLockActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:showOnLockScreen="true"
+            android:theme="@style/Theme.QuickDrop.ShareSheet"
+            android:turnScreenOn="true" />
 
         <!-- Foreground connectedDevice service -->
         <service

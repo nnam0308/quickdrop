@@ -1,19 +1,33 @@
 package com.example.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,9 +46,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,10 +63,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.example.R
 import com.quickdrop.service.CompletedFileRef
 import com.quickdrop.service.TransferDirection
 import com.quickdrop.service.TransferUiState
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -419,69 +439,11 @@ fun TransferStateOverlays(
         }
 
         is TransferUiState.Completed -> {
-            if (showInlineReceiveInCard && transferState.direction == TransferDirection.RECEIVING) {
-                return
-            }
-            ModalBottomSheet(onDismissRequest = onDismiss) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 24.dp)
-                        .padding(bottom = 28.dp),
-                ) {
-                    SymbolIcon(
-                        symbol = MaterialSymbols.CHECK_CIRCLE,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        size = 52.dp,
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    Text(stringResource(R.string.transfer_complete_title), style = MaterialTheme.typography.titleLarge)
-                    Text(
-                        text = if (transferState.direction == TransferDirection.SENDING) {
-                            stringResource(R.string.transfer_complete_sent, transferState.peerName)
-                        } else {
-                            stringResource(R.string.transfer_complete_received, transferState.peerName)
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    if (transferState.files.any { it.sha256Hex.isNotEmpty() }) {
-                        Spacer(Modifier.height(8.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            SymbolIcon(MaterialSymbols.VERIFIED_USER, contentDescription = null, size = 16.dp, tint = MaterialTheme.colorScheme.primary)
-                            Spacer(Modifier.width(4.dp))
-                            Text(
-                                stringResource(R.string.transfer_checksum_verified),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(20.dp))
-                    val firstFile = transferState.files.firstOrNull { it.uri.toString().isNotEmpty() }
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        if (firstFile != null) {
-                            Button(
-                                onClick = { onOpenFile(firstFile) },
-                                modifier = Modifier.weight(1f).testTag("open_received_file_button"),
-                            ) {
-                                SymbolIcon(MaterialSymbols.OPEN_IN_NEW, contentDescription = null, size = 18.dp)
-                                Spacer(Modifier.width(8.dp))
-                                Text(stringResource(R.string.action_open_file))
-                            }
-                        }
-                        OutlinedButton(
-                            onClick = onDismiss,
-                            modifier = Modifier.weight(1f).testTag("done_transfer_button"),
-                        ) { Text(stringResource(R.string.action_done)) }
-                    }
-                }
-            }
+            FloatingCompletedPopup(
+                state = transferState,
+                onOpenFile = onOpenFile,
+                onDismiss = onDismiss,
+            )
         }
 
         is TransferUiState.Error -> {
@@ -497,6 +459,216 @@ fun TransferStateOverlays(
                     Button(onClick = onDismiss) { Text(stringResource(R.string.action_dismiss)) }
                 },
             )
+        }
+    }
+}
+
+/**
+ * Floating rounded completed-transfer popup anchored near the bottom of the screen
+ * with a slide-up entrance animation and image-only thumbnail preview strip.
+ */
+@Composable
+private fun FloatingCompletedPopup(
+    state: TransferUiState.Completed,
+    onOpenFile: (CompletedFileRef) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    var visible by remember(state) { mutableStateOf(false) }
+    var isClosing by remember(state) { mutableStateOf(false) }
+    val emphasizedDecelerate = remember { CubicBezierEasing(0.05f, 0.7f, 0.1f, 1.0f) }
+    val emphasizedAccelerate = remember { CubicBezierEasing(0.3f, 0.0f, 0.8f, 0.15f) }
+
+    val imageItems = remember(state.files) { ImagePreviewUtils.filterImageFiles(state.files) }
+    val firstFile = state.files.firstOrNull { it.uri.toString().isNotEmpty() }
+
+    fun dismissAnimated(afterClose: () -> Unit = {}) {
+        if (isClosing) return
+        isClosing = true
+        visible = false
+        scope.launch {
+            delay(210L)
+            afterClose()
+            onDismiss()
+        }
+    }
+
+    LaunchedEffect(state) {
+        visible = true
+    }
+
+    Dialog(
+        onDismissRequest = { dismissAnimated() },
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+        ),
+    ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            AnimatedVisibility(
+                visible = visible,
+                enter = fadeIn(animationSpec = tween(220, easing = emphasizedDecelerate)),
+                exit = fadeOut(animationSpec = tween(180, easing = emphasizedAccelerate)),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.42f))
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = { dismissAnimated() },
+                        ),
+                )
+            }
+
+            AnimatedVisibility(
+                visible = visible,
+                enter = slideInVertically(
+                    initialOffsetY = { fullHeight -> fullHeight + 96 },
+                    animationSpec = tween(320, easing = emphasizedDecelerate),
+                ) + fadeIn(animationSpec = tween(220, easing = emphasizedDecelerate)),
+                exit = slideOutVertically(
+                    targetOffsetY = { fullHeight -> fullHeight + 96 },
+                    animationSpec = tween(200, easing = emphasizedAccelerate),
+                ) + fadeOut(animationSpec = tween(160, easing = emphasizedAccelerate)),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .padding(horizontal = 16.dp, vertical = 16.dp),
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(28.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    tonalElevation = 6.dp,
+                    shadowElevation = 10.dp,
+                    border = BorderStroke(
+                        width = 1.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f),
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = 520.dp)
+                        .testTag("completed_floating_popup")
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = {},
+                        ),
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp, vertical = 20.dp),
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.primaryContainer),
+                            ) {
+                                SymbolIcon(
+                                    symbol = MaterialSymbols.CHECK_CIRCLE,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    size = 26.dp,
+                                )
+                            }
+                            Spacer(Modifier.width(14.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.transfer_complete_title),
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                                Text(
+                                    text = if (state.direction == TransferDirection.SENDING) {
+                                        stringResource(R.string.transfer_complete_sent, state.peerName)
+                                    } else {
+                                        stringResource(R.string.transfer_complete_received, state.peerName)
+                                    },
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+
+                        if (state.files.any { it.sha256Hex.isNotEmpty() }) {
+                            Spacer(Modifier.height(10.dp))
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                SymbolIcon(
+                                    symbol = MaterialSymbols.VERIFIED_USER,
+                                    contentDescription = null,
+                                    size = 16.dp,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = stringResource(R.string.transfer_checksum_verified),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        }
+
+                        if (imageItems.isNotEmpty()) {
+                            Spacer(Modifier.height(14.dp))
+                            ImagePreviewStrip(
+                                images = imageItems,
+                                singleHeight = 164.dp,
+                                multiSize = 88.dp,
+                                cornerRadius = 18.dp,
+                                testTagPrefix = "completed_in_app_image_preview",
+                            )
+                        }
+
+                        Spacer(Modifier.height(18.dp))
+
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            OutlinedButton(
+                                onClick = { dismissAnimated() },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .testTag("done_transfer_button"),
+                            ) {
+                                Text(stringResource(R.string.action_done))
+                            }
+                            if (firstFile != null) {
+                                Button(
+                                    onClick = { dismissAnimated { onOpenFile(firstFile) } },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .defaultMinSize(minHeight = 48.dp)
+                                        .testTag("open_received_file_button"),
+                                ) {
+                                    SymbolIcon(
+                                        symbol = MaterialSymbols.OPEN_IN_NEW,
+                                        contentDescription = null,
+                                        size = 18.dp,
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(stringResource(R.string.action_open_file))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

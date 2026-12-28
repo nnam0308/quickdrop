@@ -211,15 +211,6 @@ fun ReceiveScreen(
                     )
                 }
 
-                transferState is TransferUiState.Completed &&
-                    transferState.direction == TransferDirection.RECEIVING -> {
-                    IncomingCompletedCardContent(
-                        state = transferState,
-                        onOpenFile = onOpenFile,
-                        onDismiss = onDismissTransfer,
-                    )
-                }
-
                 transferState is TransferUiState.Error && transferState.offer != null -> {
                     val offer = transferState.offer!!
                     IncomingOutcomeCardContent(

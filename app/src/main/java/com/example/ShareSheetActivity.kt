@@ -59,6 +59,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ui.DeviceTransferStatus
 import com.example.ui.FormatUtils
+import com.example.ui.ImagePreviewStrip
+import com.example.ui.ImagePreviewUtils
 import com.example.ui.NearbyDeviceItem
 import com.example.ui.QuickDropViewModel
 import com.example.ui.TransferStateOverlays
@@ -197,6 +199,17 @@ class ShareSheetActivity : ComponentActivity() {
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
+                                val imageItems = remember(items) { ImagePreviewUtils.filterImageItems(items) }
+                                if (imageItems.isNotEmpty()) {
+                                    Spacer(Modifier.height(14.dp))
+                                    ImagePreviewStrip(
+                                        images = imageItems,
+                                        singleHeight = 148.dp,
+                                        multiSize = 84.dp,
+                                        cornerRadius = 18.dp,
+                                        testTagPrefix = "share_sheet_image_preview",
+                                    )
+                                }
                                 Spacer(Modifier.height(20.dp))
 
                                 if (endpoints.isEmpty()) {
