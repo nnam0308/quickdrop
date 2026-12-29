@@ -54,7 +54,12 @@ import java.util.concurrent.atomic.AtomicInteger
 object IncomingOfferOverlayManager {
     private const val TAG = "QuickDropOverlay"
     private val mainHandler = Handler(Looper.getMainLooper())
-    private val previewExecutor = Executors.newCachedThreadPool()
+    private val previewExecutor = Executors.newFixedThreadPool(2) { runnable ->
+        Thread(runnable, "quickdrop-preview").apply {
+            isDaemon = true
+            priority = Thread.MIN_PRIORITY + 1
+        }
+    }
     private val renderGeneration = AtomicInteger(0)
 
     private var currentRoot: FrameLayout? = null

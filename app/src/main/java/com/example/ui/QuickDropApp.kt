@@ -12,7 +12,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -108,15 +107,6 @@ fun QuickDropApp(
             titleBottomPx > 0f && scrollState.value >= (titleBottomPx - 8f).coerceAtLeast(1f)
         }
     }
-    val headerBgColor by animateColorAsState(
-        targetValue = if (scrollState.value > 4) {
-            MaterialTheme.colorScheme.surfaceContainerLow
-        } else {
-            MaterialTheme.colorScheme.background
-        },
-        animationSpec = tween(180),
-        label = "sticky_header_bg",
-    )
 
     LaunchedEffect(tab) {
         scrollState.scrollTo(0)
@@ -283,7 +273,7 @@ fun QuickDropApp(
                 ) {
                     // Fixed (sticky) header bar — never scrolls away
                     Surface(
-                        color = headerBgColor,
+                        color = MaterialTheme.colorScheme.background,
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("sticky_top_header"),

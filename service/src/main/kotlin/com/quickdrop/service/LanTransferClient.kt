@@ -174,7 +174,13 @@ class LanTransferClient(
                         val chunk = QuickShareFrames.decodePayloadTransferFrame(plain)
                         if (chunk != null && chunk.payloadType == QuickShareFrames.PAYLOAD_TYPE_BYTES) {
                             val buf = pendingBytes.getOrPut(chunk.payloadId) { ByteArrayOutputStream() }
-                            if (chunk.body.isNotEmpty()) buf.write(chunk.body)
+                            if (chunk.body.isNotEmpty()) {
+                                if (buf.size() + chunk.body.size > MAX_CONTROL_PAYLOAD_BYTES) {
+                                    pendingBytes.remove(chunk.payloadId)
+                                    error("Control payload exceeded limit from ${target.displayName}")
+                                }
+                                buf.write(chunk.body)
+                            }
                             if (chunk.isLastChunk) {
                                 val fullFrame = pendingBytes.remove(chunk.payloadId)?.toByteArray() ?: continue
                                 val shareType = QuickShareFrames.decodeShareFrameType(fullFrame)
@@ -312,6 +318,7 @@ class LanTransferClient(
                 )
 
                 val buffer = ByteArray(CHUNK_SIZE_BYTES)
+                var lastProgressMs = 0L
                 for ((meta, item) in fileEntries) {
                     val uri = item.uri ?: continue
                     val inputStream = storageManager.openInputStream(uri)
@@ -335,9 +342,30 @@ class LanTransferClient(
                                     parentFolder = meta.parentFolder,
                                 )
                                 LengthPrefixedFrameIo.writeFrame(output, cipher.encrypt(endFrame))
+                                val elapsedSec = ((System.currentTimeMillis() - startTimeMs).coerceAtLeast(1L)) / 1000.0
+                                val bps = (completedBytes / elapsedSec).toLong()
+                                val eta = if (bps > 0) ((totalBytes - completedBytes).coerceAtLeast(0L) / bps) else 0L
+                                onProgress(
+                                    TransferUiState.Transferring(
+                                        direction = TransferDirection.SENDING,
+                                        peerName = target.displayName,
+                                        peerDeviceType = target.deviceType,
+                                        currentFileName = meta.name,
+                                        completedBytes = completedBytes,
+                                        totalBytes = totalBytes,
+                                        bytesPerSecond = bps,
+                                        etaSeconds = eta,
+                                        filesCompleted = filesDone + 1,
+                                        totalFiles = totalCount,
+                                        peerEndpointId = target.endpointId,
+                                        peerHost = target.host,
+                                        peerPort = target.port,
+                                    )
+                                )
+                                lastProgressMs = System.currentTimeMillis()
                                 break
                             }
-                            val body = if (read == buffer.size) buffer.copyOf() else buffer.copyOf(read)
+                            val body = if (read == buffer.size) buffer else buffer.copyOf(read)
                             val chunkFrame = QuickShareFrames.encodePayloadTransferFrame(
                                 payloadId = meta.payloadId,
                                 payloadType = QuickShareFrames.PAYLOAD_TYPE_FILE,
@@ -352,26 +380,30 @@ class LanTransferClient(
                             offset += read
                             completedBytes += read
 
-                            val elapsedSec = ((System.currentTimeMillis() - startTimeMs).coerceAtLeast(1L)) / 1000.0
-                            val bps = (completedBytes / elapsedSec).toLong()
-                            val eta = if (bps > 0) ((totalBytes - completedBytes).coerceAtLeast(0L) / bps) else 0L
-                            onProgress(
-                                TransferUiState.Transferring(
-                                    direction = TransferDirection.SENDING,
-                                    peerName = target.displayName,
-                                    peerDeviceType = target.deviceType,
-                                    currentFileName = meta.name,
-                                    completedBytes = completedBytes,
-                                    totalBytes = totalBytes,
-                                    bytesPerSecond = bps,
-                                    etaSeconds = eta,
-                                    filesCompleted = filesDone,
-                                    totalFiles = totalCount,
-                                    peerEndpointId = target.endpointId,
-                                    peerHost = target.host,
-                                    peerPort = target.port,
+                            val nowMs = System.currentTimeMillis()
+                            if (lastProgressMs == 0L || (nowMs - lastProgressMs) >= PROGRESS_UI_THROTTLE_MS) {
+                                lastProgressMs = nowMs
+                                val elapsedSec = ((nowMs - startTimeMs).coerceAtLeast(1L)) / 1000.0
+                                val bps = (completedBytes / elapsedSec).toLong()
+                                val eta = if (bps > 0) ((totalBytes - completedBytes).coerceAtLeast(0L) / bps) else 0L
+                                onProgress(
+                                    TransferUiState.Transferring(
+                                        direction = TransferDirection.SENDING,
+                                        peerName = target.displayName,
+                                        peerDeviceType = target.deviceType,
+                                        currentFileName = meta.name,
+                                        completedBytes = completedBytes,
+                                        totalBytes = totalBytes,
+                                        bytesPerSecond = bps,
+                                        etaSeconds = eta,
+                                        filesCompleted = filesDone,
+                                        totalFiles = totalCount,
+                                        peerEndpointId = target.endpointId,
+                                        peerHost = target.host,
+                                        peerPort = target.port,
+                                    )
                                 )
-                            )
+                            }
                         }
                     }
                     filesDone++
@@ -441,5 +473,7 @@ class LanTransferClient(
         private const val IO_TIMEOUT_MS = 30_000
         private const val SAFE_DISCONNECT_WAIT_MS = 2_000
         private const val CHUNK_SIZE_BYTES = 64 * 1024
+        private const val MAX_CONTROL_PAYLOAD_BYTES = 1 * 1024 * 1024
+        private const val PROGRESS_UI_THROTTLE_MS = 120L
     }
 }

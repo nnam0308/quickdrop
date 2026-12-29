@@ -10,6 +10,7 @@ import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.webkit.MimeTypeMap
 import androidx.documentfile.provider.DocumentFile
+import java.io.BufferedOutputStream
 import java.io.InputStream
 import java.io.OutputStream
 import java.security.DigestOutputStream
@@ -27,6 +28,146 @@ class FileStorageManager(private val context: Context) {
         val sha256Hex: String,
         val bytesWritten: Long,
     )
+
+    /**
+     * Incremental disk writer that streams chunks directly to SAF or MediaStore while
+     * computing SHA-256 on the fly, keeping JVM heap usage constant regardless of file size.
+     */
+    class StreamingFileWriter internal constructor(
+        private val uri: Uri,
+        private val rawOut: BufferedOutputStream,
+        private val digest: MessageDigest,
+        private val counting: CountingOutputStream,
+        private val onFinish: () -> Unit,
+        private val onAbort: () -> Unit,
+    ) {
+        private var closed = false
+
+        fun write(bytes: ByteArray) {
+            if (bytes.isEmpty() || closed) return
+            counting.write(bytes, 0, bytes.size)
+        }
+
+        fun finish(): SavedFileResult {
+            check(!closed) { "StreamingFileWriter already closed" }
+            closed = true
+            try {
+                counting.flush()
+                rawOut.flush()
+                counting.close()
+                onFinish()
+            } catch (t: Throwable) {
+                runCatching { onAbort() }
+                throw t
+            }
+            return SavedFileResult(uri, digest.digest().joinToString("") { "%02x".format(it) }, counting.bytesWritten)
+        }
+
+        fun abort() {
+            if (closed) return
+            closed = true
+            runCatching { counting.close() }
+            runCatching { onAbort() }
+        }
+    }
+
+    fun openStreamingWriter(
+        fileName: String,
+        mimeType: String,
+        parentFolder: String,
+        safTreeUriString: String?,
+    ): StreamingFileWriter {
+        val safeName = sanitizeSegment(fileName).ifBlank { "file_${System.currentTimeMillis()}" }
+        val cleanFolder = parentFolder
+            .split('/', '\\')
+            .map { sanitizeSegment(it) }
+            .filter { it.isNotBlank() && it != "." && it != ".." }
+            .joinToString("/")
+
+        if (!safTreeUriString.isNullOrBlank()) {
+            val safWriter = openSafStreamingWriter(safTreeUriString, safeName, mimeType, cleanFolder)
+            if (safWriter != null) return safWriter
+        }
+        return openMediaStoreStreamingWriter(safeName, mimeType, cleanFolder)
+    }
+
+    private fun openSafStreamingWriter(
+        treeUriString: String,
+        fileName: String,
+        mimeType: String,
+        relativeFolder: String,
+    ): StreamingFileWriter? {
+        return runCatching {
+            val root = DocumentFile.fromTreeUri(context, Uri.parse(treeUriString)) ?: return null
+            var targetDir = root
+            if (relativeFolder.isNotEmpty()) {
+                for (segment in relativeFolder.split('/')) {
+                    targetDir = targetDir.findFile(segment)?.takeIf { it.isDirectory }
+                        ?: targetDir.createDirectory(segment)
+                        ?: return null
+                }
+            }
+            val safeMime = mimeType.ifBlank { "application/octet-stream" }
+            val fileDoc = targetDir.createFile(safeMime, fileName) ?: return null
+            val rawOut = context.contentResolver.openOutputStream(fileDoc.uri) ?: run {
+                runCatching { fileDoc.delete() }
+                return null
+            }
+            val buffered = BufferedOutputStream(rawOut, STREAM_BUFFER_BYTES)
+            val digest = MessageDigest.getInstance("SHA-256")
+            val counting = CountingOutputStream(DigestOutputStream(buffered, digest))
+            StreamingFileWriter(
+                uri = fileDoc.uri,
+                rawOut = buffered,
+                digest = digest,
+                counting = counting,
+                onFinish = {},
+                onAbort = { fileDoc.delete() },
+            )
+        }.getOrNull()
+    }
+
+    private fun openMediaStoreStreamingWriter(
+        fileName: String,
+        mimeType: String,
+        relativeFolder: String,
+    ): StreamingFileWriter {
+        val resolver = context.contentResolver
+        val basePath = Environment.DIRECTORY_DOWNLOADS + "/QuickDrop" +
+            if (relativeFolder.isNotEmpty()) "/$relativeFolder" else ""
+        val values = ContentValues().apply {
+            put(MediaStore.Downloads.DISPLAY_NAME, fileName)
+            put(MediaStore.Downloads.MIME_TYPE, mimeType.ifBlank { "application/octet-stream" })
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                put(MediaStore.Downloads.RELATIVE_PATH, basePath)
+                put(MediaStore.Downloads.IS_PENDING, 1)
+            }
+        }
+        val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+            ?: error("Unable to create MediaStore entry for $fileName")
+        val rawOut = resolver.openOutputStream(uri) ?: run {
+            runCatching { resolver.delete(uri, null, null) }
+            error("Unable to open output stream for $uri")
+        }
+        val buffered = BufferedOutputStream(rawOut, STREAM_BUFFER_BYTES)
+        val digest = MessageDigest.getInstance("SHA-256")
+        val counting = CountingOutputStream(DigestOutputStream(buffered, digest))
+        return StreamingFileWriter(
+            uri = uri,
+            rawOut = buffered,
+            digest = digest,
+            counting = counting,
+            onFinish = {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    val doneValues = ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }
+                    resolver.update(uri, doneValues, null, null)
+                }
+            },
+            onAbort = {
+                resolver.delete(uri, null, null)
+            },
+        )
+    }
 
     fun saveStream(
         fileName: String,
@@ -187,7 +328,7 @@ class FileStorageManager(private val context: Context) {
 
     private fun ByteArray.toHex(): String = joinToString("") { "%02x".format(it) }
 
-    private class CountingOutputStream(private val delegate: OutputStream) : OutputStream() {
+    internal class CountingOutputStream(private val delegate: OutputStream) : OutputStream() {
         var bytesWritten: Long = 0L
             private set
 
@@ -203,5 +344,9 @@ class FileStorageManager(private val context: Context) {
 
         override fun flush() = delegate.flush()
         override fun close() = delegate.close()
+    }
+
+    companion object {
+        private const val STREAM_BUFFER_BYTES = 32 * 1024
     }
 }

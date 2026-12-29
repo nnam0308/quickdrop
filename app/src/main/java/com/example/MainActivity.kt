@@ -41,7 +41,6 @@ class MainActivity : ComponentActivity() {
             }
 
             SideEffect {
-                QuickDropApplication.applyThemeMode(settings.themeMode)
                 val controller = WindowCompat.getInsetsController(window, window.decorView)
                 controller.isAppearanceLightStatusBars = !darkTheme
                 controller.isAppearanceLightNavigationBars = !darkTheme

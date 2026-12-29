@@ -343,9 +343,9 @@ class QuickDropViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun updateThemeMode(mode: ThemeMode) {
+        QuickDropApplication.applyThemeMode(app, mode)
         viewModelScope.launch {
             container.preferences.setThemeMode(mode)
-            QuickDropApplication.applyThemeMode(mode)
         }
     }
 
@@ -374,7 +374,7 @@ class QuickDropViewModel(application: Application) : AndroidViewModel(applicatio
                 sessionToken = EndpointInfoCodec.generateEndpointId(),
             )
             val uri = QuickShareFrames.encodeQrPayload(payload)
-            val bmp = QrCodeGenerator.generateBitmap(uri, 640)
+            val bmp = QrCodeGenerator.generateBitmap(uri, 384)
             withContext(Dispatchers.Main) {
                 _qrState.value = QrDialogState(
                     bitmap = bmp,

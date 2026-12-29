@@ -13,7 +13,7 @@ import java.net.NetworkInterface
  * Pure-ZXing QR code generator (no GMS barcode dependencies).
  */
 object QrCodeGenerator {
-    fun generateBitmap(content: String, sizePx: Int = 512): Bitmap {
+    fun generateBitmap(content: String, sizePx: Int = 384): Bitmap {
         val hints = mapOf(
             EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M,
             EncodeHintType.MARGIN to 1,
@@ -27,7 +27,7 @@ object QrCodeGenerator {
                 pixels[offset + x] = if (matrix[x, y]) Color.BLACK else Color.WHITE
             }
         }
-        return Bitmap.createBitmap(pixels, sizePx, sizePx, Bitmap.Config.ARGB_8888)
+        return Bitmap.createBitmap(pixels, sizePx, sizePx, Bitmap.Config.RGB_565)
     }
 
     /** Returns the device's primary non-loopback LAN IPv4 address if connected. */

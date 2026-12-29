@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.Build
+import android.util.LruCache
 import android.util.Size
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -62,6 +63,20 @@ object ImagePreviewUtils {
         "avif", "dng", "tiff", "tif", "ico",
     )
 
+    private const val MAX_CACHE_BYTES = 4 * 1024 * 1024 // 4 MB cap for 1 GB RAM devices
+    private val thumbnailCache = object : LruCache<String, Bitmap>(MAX_CACHE_BYTES) {
+        override fun sizeOf(key: String, value: Bitmap): Int = value.allocationByteCount.coerceAtLeast(1)
+    }
+
+    /** Frees cached thumbnail bitmaps when the system signals memory pressure or UI hides. */
+    fun trimMemory(clearAll: Boolean) {
+        if (clearAll) {
+            thumbnailCache.evictAll()
+        } else {
+            thumbnailCache.trimToSize(MAX_CACHE_BYTES / 4)
+        }
+    }
+
     /**
      * Returns true ONLY for actual image files (by `image/` MIME prefix, excluding SVG vector markup,
      * or by known image extension when MIME is blank / generic `application/octet-stream`).
@@ -106,8 +121,11 @@ object ImagePreviewUtils {
         targetWidthPx: Int,
         targetHeightPx: Int,
     ): Bitmap? {
-        val w = targetWidthPx.coerceIn(64, 1024)
-        val h = targetHeightPx.coerceIn(64, 1024)
+        val w = targetWidthPx.coerceIn(64, 512)
+        val h = targetHeightPx.coerceIn(64, 512)
+        val cacheKey = "$uri|$w|$h"
+        thumbnailCache.get(cacheKey)?.takeIf { !it.isRecycled }?.let { return it }
+
         val resolver = context.contentResolver
 
         // 1. Platform thumbnail API (fast, handles HEIC/JPEG/PNG/WEBP/GIF and EXIF rotation)
@@ -115,7 +133,10 @@ object ImagePreviewUtils {
             val thumb = runCatching {
                 resolver.loadThumbnail(uri, Size(w, h), null)
             }.getOrNull()
-            if (thumb != null) return thumb
+            if (thumb != null) {
+                thumbnailCache.put(cacheKey, thumb)
+                return thumb
+            }
         }
 
         // 2. ImageDecoder (API 28+, handles HEIC/HEIF/AVIF/GIF/WEBP/PNG/JPEG accurately)
@@ -132,7 +153,10 @@ object ImagePreviewUtils {
                     decoder.setTargetSize(outW, outH)
                 }
             }.getOrNull()
-            if (decoded != null) return decoded
+            if (decoded != null) {
+                thumbnailCache.put(cacheKey, decoded)
+                return decoded
+            }
         }
 
         // 3. Fallback two-pass BitmapFactory (API 26-27 or unusual providers)
@@ -151,12 +175,14 @@ object ImagePreviewUtils {
             }
             val opts = BitmapFactory.Options().apply {
                 inSampleSize = sampleSize
-                inPreferredConfig = Bitmap.Config.ARGB_8888
+                inPreferredConfig = Bitmap.Config.RGB_565
             }
             resolver.openInputStream(uri)?.use { stream ->
                 BitmapFactory.decodeStream(stream, null, opts)
             }
-        }.getOrNull()
+        }.getOrNull()?.also { bmp ->
+            thumbnailCache.put(cacheKey, bmp)
+        }
     }
 }
 

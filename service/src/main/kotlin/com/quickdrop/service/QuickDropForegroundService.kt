@@ -35,7 +35,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.select
-import java.io.BufferedOutputStream
 import java.io.ByteArrayOutputStream
 import java.net.ServerSocket
 import java.net.Socket
@@ -288,7 +287,12 @@ class QuickDropForegroundService : Service() {
                     val chunk = QuickShareFrames.decodePayloadTransferFrame(plain)
                     if (chunk != null && chunk.payloadType == QuickShareFrames.PAYLOAD_TYPE_BYTES) {
                         val buf = pendingBytes.getOrPut(chunk.payloadId) { ByteArrayOutputStream() }
-                        if (chunk.body.isNotEmpty()) buf.write(chunk.body)
+                        if (chunk.body.isNotEmpty()) {
+                            if (buf.size() + chunk.body.size > MAX_CONTROL_PAYLOAD_BYTES) {
+                                error("Handshake control payload exceeded limit from $senderName")
+                            }
+                            buf.write(chunk.body)
+                        }
                         if (chunk.isLastChunk) {
                             val fullFrame = pendingBytes.remove(chunk.payloadId)?.toByteArray() ?: continue
                             when (QuickShareFrames.decodeShareFrameType(fullFrame)) {
@@ -353,7 +357,7 @@ class QuickDropForegroundService : Service() {
                 val settings = prefs.settingsFlow.first()
                 QuickDropTransferController.resetCancel()
 
-                val frameChannel = Channel<ByteArray>(Channel.UNLIMITED)
+                val frameChannel = Channel<ByteArray>(capacity = FRAME_CHANNEL_CAPACITY)
                 val readerJob = serviceScope.launch {
                     runCatching {
                         while (isActive) {
@@ -440,166 +444,194 @@ class QuickDropForegroundService : Service() {
 
                     sendBytesPayload(QuickShareFrames.encodeConnectionResponseShare(true))
 
-                    // 6. Receive PayloadTransfer chunks & persist via MediaStore / SAF
+                    // 6. Stream PayloadTransfer chunks directly to disk via MediaStore / SAF (constant RAM usage)
                     val fileMap = finalIntro.files.associateBy { it.payloadId }
                     val textMap = finalIntro.texts.associateBy { it.payloadId }
                     val expectedCount = finalIntro.files.size + finalIntro.texts.size
-                    val buffers = mutableMapOf<Long, MutableList<ByteArray>>()
+                    val activeFileWriters = mutableMapOf<Long, FileStorageManager.StreamingFileWriter>()
+                    val activeFileMetas = mutableMapOf<Long, ShareFileMeta>()
+                    val controlBuffers = mutableMapOf<Long, ByteArrayOutputStream>()
                     val totalBytes = offer.totalBytes
                     var receivedBytes = 0L
                     val startMs = System.currentTimeMillis()
+                    var lastUiProgressMs = 0L
+                    var lastNotifProgressMs = 0L
                     val completedFiles = mutableListOf<CompletedFileRef>()
 
-                    while (true) {
-                        if (QuickDropTransferController.cancelFlag.get()) {
-                            error("Transfer cancelled")
-                        }
-                        val frameBytes = frameChannel.receiveCatching().getOrNull() ?: break
-                        if (QuickShareFrames.isKeepAliveRequest(frameBytes)) {
-                            runCatching {
-                                LengthPrefixedFrameIo.writeFrame(output, cipher.encrypt(QuickShareFrames.encodeKeepAlive(true)))
-                                output.flush()
+                    try {
+                        while (true) {
+                            if (QuickDropTransferController.cancelFlag.get()) {
+                                error("Transfer cancelled")
                             }
-                            continue
-                        }
-                    val chunk = QuickShareFrames.decodePayloadTransferFrame(frameBytes)
-                    if (chunk == null) {
-                        if (QuickShareFrames.decodeFrameType(frameBytes) == QuickShareFrames.FRAME_DISCONNECTION) {
-                            val disc = QuickShareFrames.decodeDisconnection(frameBytes)
-                            if (disc?.requestSafeToDisconnect == true) {
+                            val frameBytes = frameChannel.receiveCatching().getOrNull() ?: break
+                            if (QuickShareFrames.isKeepAliveRequest(frameBytes)) {
                                 runCatching {
-                                    LengthPrefixedFrameIo.writeFrame(
-                                        output,
-                                        cipher.encrypt(
-                                            QuickShareFrames.encodeDisconnection(
-                                                requestSafeToDisconnect = false,
-                                                ackSafeToDisconnect = true,
-                                            )
-                                        )
-                                    )
+                                    LengthPrefixedFrameIo.writeFrame(output, cipher.encrypt(QuickShareFrames.encodeKeepAlive(true)))
                                     output.flush()
                                 }
+                                continue
                             }
-                            break
-                        }
-                        continue
-                    }
-                    val isKnownText = textMap.containsKey(chunk.payloadId)
-                    if (chunk.payloadType == QuickShareFrames.PAYLOAD_TYPE_BYTES && !isKnownText) {
-                        val controlBuf = buffers.getOrPut(chunk.payloadId) { mutableListOf() }
-                        if (chunk.body.isNotEmpty()) controlBuf.add(chunk.body)
-                        if (chunk.isLastChunk) {
-                            val controlBytes = buffers.remove(chunk.payloadId)?.let { parts ->
-                                ByteArrayOutputStream().apply { parts.forEach { write(it) } }.toByteArray()
-                            }
-                            if (controlBytes != null &&
-                                QuickShareFrames.decodeShareFrameType(controlBytes) == QuickShareFrames.SHARE_FRAME_CANCEL
-                            ) {
-                                error("Transfer cancelled by $senderName")
-                            }
-                        }
-                        continue
-                    }
-                    val list = buffers.getOrPut(chunk.payloadId) { mutableListOf() }
-                    if (chunk.body.isNotEmpty()) {
-                        list.add(chunk.body)
-                        receivedBytes += chunk.body.size
-                    }
-                    val textMeta = textMap[chunk.payloadId]
-                    val meta = fileMap[chunk.payloadId] ?: if (textMeta != null) {
-                        ShareFileMeta(
-                            payloadId = chunk.payloadId,
-                            name = textMeta.title.ifBlank { if (textMeta.isUrl) "shared_link.txt" else "shared_text.txt" }
-                                .let { if (it.endsWith(".txt")) it else "$it.txt" },
-                            sizeBytes = chunk.totalSize,
-                            mimeType = "text/plain",
-                        )
-                    } else {
-                        ShareFileMeta(
-                            payloadId = chunk.payloadId,
-                            name = chunk.fileName.ifBlank { "quickdrop_file" },
-                            sizeBytes = chunk.totalSize,
-                            mimeType = "application/octet-stream",
-                            parentFolder = chunk.parentFolder,
-                        )
-                    }
-
-                    val elapsedSec = ((System.currentTimeMillis() - startMs).coerceAtLeast(1L)) / 1000.0
-                    val bps = (receivedBytes / elapsedSec).toLong()
-                    val eta = if (bps > 0) ((totalBytes - receivedBytes).coerceAtLeast(0L) / bps) else 0L
-                        val transferState = TransferUiState.Transferring(
-                            direction = TransferDirection.RECEIVING,
-                            peerName = senderName,
-                            peerDeviceType = senderDeviceType,
-                            currentFileName = meta.name,
-                            completedBytes = receivedBytes,
-                            totalBytes = totalBytes.coerceAtLeast(receivedBytes),
-                            bytesPerSecond = bps,
-                            etaSeconds = eta,
-                            filesCompleted = completedFiles.size,
-                            totalFiles = expectedCount.coerceAtLeast(1),
-                            offer = activeOffer,
-                        )
-                        QuickDropTransferController.postState(transferState)
-                        showProgressNotification(transferState)
-
-                        if (chunk.isLastChunk) {
-                            val saved = storage.saveStream(
-                                fileName = meta.name,
-                                mimeType = meta.mimeType,
-                                parentFolder = meta.parentFolder.ifBlank { chunk.parentFolder },
-                                safTreeUriString = settings.saveTreeUri,
-                            ) { out ->
-                                val buffered = BufferedOutputStream(out)
-                                list.forEach { buffered.write(it) }
-                                buffered.flush()
-                            }
-                            buffers.remove(chunk.payloadId)
-                            completedFiles.add(
-                                CompletedFileRef(
-                                    name = meta.name,
-                                    uri = saved.uri,
-                                    mimeType = meta.mimeType,
-                                    sizeBytes = saved.bytesWritten,
-                                    sha256Hex = saved.sha256Hex,
-                                )
-                            )
-                            if (completedFiles.size >= expectedCount && expectedCount > 0) {
-                                // Safe disconnect ACK drain for Samsung One UI 7+/8+ & modern Google Quick Share
-                                runCatching {
-                                    val drainDeadlineMs = System.currentTimeMillis() + 2_000L
-                                    while (System.currentTimeMillis() < drainDeadlineMs) {
-                                        val remainingMs = (drainDeadlineMs - System.currentTimeMillis()).coerceAtLeast(100L)
-                                        val postFrame = kotlinx.coroutines.withTimeoutOrNull(remainingMs) {
-                                            frameChannel.receiveCatching().getOrNull()
-                                        } ?: break
-                                        if (QuickShareFrames.isKeepAliveRequest(postFrame)) {
+                            val chunk = QuickShareFrames.decodePayloadTransferFrame(frameBytes)
+                            if (chunk == null) {
+                                if (QuickShareFrames.decodeFrameType(frameBytes) == QuickShareFrames.FRAME_DISCONNECTION) {
+                                    val disc = QuickShareFrames.decodeDisconnection(frameBytes)
+                                    if (disc?.requestSafeToDisconnect == true) {
+                                        runCatching {
                                             LengthPrefixedFrameIo.writeFrame(
                                                 output,
-                                                cipher.encrypt(QuickShareFrames.encodeKeepAlive(true))
-                                            )
-                                            output.flush()
-                                        } else if (QuickShareFrames.decodeFrameType(postFrame) == QuickShareFrames.FRAME_DISCONNECTION) {
-                                            val disc = QuickShareFrames.decodeDisconnection(postFrame)
-                                            if (disc?.requestSafeToDisconnect == true) {
-                                                LengthPrefixedFrameIo.writeFrame(
-                                                    output,
-                                                    cipher.encrypt(
-                                                        QuickShareFrames.encodeDisconnection(
-                                                            requestSafeToDisconnect = false,
-                                                            ackSafeToDisconnect = true,
-                                                        )
+                                                cipher.encrypt(
+                                                    QuickShareFrames.encodeDisconnection(
+                                                        requestSafeToDisconnect = false,
+                                                        ackSafeToDisconnect = true,
                                                     )
                                                 )
-                                                output.flush()
-                                            }
-                                            break
+                                            )
+                                            output.flush()
                                         }
                                     }
+                                    break
                                 }
-                                break
+                                continue
+                            }
+                            val isKnownText = textMap.containsKey(chunk.payloadId)
+                            if (chunk.payloadType == QuickShareFrames.PAYLOAD_TYPE_BYTES && !isKnownText) {
+                                val controlBuf = controlBuffers.getOrPut(chunk.payloadId) { ByteArrayOutputStream() }
+                                if (chunk.body.isNotEmpty()) {
+                                    if (controlBuf.size() + chunk.body.size > MAX_CONTROL_PAYLOAD_BYTES) {
+                                        controlBuffers.remove(chunk.payloadId)
+                                        error("Control payload exceeded limit from $senderName")
+                                    }
+                                    controlBuf.write(chunk.body)
+                                }
+                                if (chunk.isLastChunk) {
+                                    val controlBytes = controlBuffers.remove(chunk.payloadId)?.toByteArray()
+                                    if (controlBytes != null &&
+                                        QuickShareFrames.decodeShareFrameType(controlBytes) == QuickShareFrames.SHARE_FRAME_CANCEL
+                                    ) {
+                                        error("Transfer cancelled by $senderName")
+                                    }
+                                }
+                                continue
+                            }
+
+                            val meta = activeFileMetas.getOrPut(chunk.payloadId) {
+                                val textMeta = textMap[chunk.payloadId]
+                                fileMap[chunk.payloadId] ?: if (textMeta != null) {
+                                    ShareFileMeta(
+                                        payloadId = chunk.payloadId,
+                                        name = textMeta.title.ifBlank { if (textMeta.isUrl) "shared_link.txt" else "shared_text.txt" }
+                                            .let { if (it.endsWith(".txt")) it else "$it.txt" },
+                                        sizeBytes = chunk.totalSize,
+                                        mimeType = "text/plain",
+                                    )
+                                } else {
+                                    ShareFileMeta(
+                                        payloadId = chunk.payloadId,
+                                        name = chunk.fileName.ifBlank { "quickdrop_file" },
+                                        sizeBytes = chunk.totalSize,
+                                        mimeType = "application/octet-stream",
+                                        parentFolder = chunk.parentFolder,
+                                    )
+                                }
+                            }
+                            val writer = activeFileWriters.getOrPut(chunk.payloadId) {
+                                storage.openStreamingWriter(
+                                    fileName = meta.name,
+                                    mimeType = meta.mimeType,
+                                    parentFolder = meta.parentFolder.ifBlank { chunk.parentFolder },
+                                    safTreeUriString = settings.saveTreeUri,
+                                )
+                            }
+                            if (chunk.body.isNotEmpty()) {
+                                writer.write(chunk.body)
+                                receivedBytes += chunk.body.size
+                            }
+
+                            val nowMs = System.currentTimeMillis()
+                            val shouldEmitUi = chunk.isLastChunk || lastUiProgressMs == 0L || (nowMs - lastUiProgressMs) >= PROGRESS_UI_THROTTLE_MS
+                            val shouldEmitNotif = chunk.isLastChunk || lastNotifProgressMs == 0L || (nowMs - lastNotifProgressMs) >= PROGRESS_NOTIF_THROTTLE_MS
+                            if (shouldEmitUi || shouldEmitNotif) {
+                                val elapsedSec = ((nowMs - startMs).coerceAtLeast(1L)) / 1000.0
+                                val bps = (receivedBytes / elapsedSec).toLong()
+                                val eta = if (bps > 0) ((totalBytes - receivedBytes).coerceAtLeast(0L) / bps) else 0L
+                                val transferState = TransferUiState.Transferring(
+                                    direction = TransferDirection.RECEIVING,
+                                    peerName = senderName,
+                                    peerDeviceType = senderDeviceType,
+                                    currentFileName = meta.name,
+                                    completedBytes = receivedBytes,
+                                    totalBytes = totalBytes.coerceAtLeast(receivedBytes),
+                                    bytesPerSecond = bps,
+                                    etaSeconds = eta,
+                                    filesCompleted = completedFiles.size,
+                                    totalFiles = expectedCount.coerceAtLeast(1),
+                                    offer = activeOffer,
+                                )
+                                if (shouldEmitUi) {
+                                    lastUiProgressMs = nowMs
+                                    QuickDropTransferController.postState(transferState)
+                                }
+                                if (shouldEmitNotif) {
+                                    lastNotifProgressMs = nowMs
+                                    showProgressNotification(transferState)
+                                }
+                            }
+
+                            if (chunk.isLastChunk) {
+                                val finishedWriter = activeFileWriters.remove(chunk.payloadId)
+                                activeFileMetas.remove(chunk.payloadId)
+                                val saved = finishedWriter?.finish() ?: continue
+                                completedFiles.add(
+                                    CompletedFileRef(
+                                        name = meta.name,
+                                        uri = saved.uri,
+                                        mimeType = meta.mimeType,
+                                        sizeBytes = saved.bytesWritten,
+                                        sha256Hex = saved.sha256Hex,
+                                    )
+                                )
+                                if (completedFiles.size >= expectedCount && expectedCount > 0) {
+                                    // Safe disconnect ACK drain for Samsung One UI 7+/8+ & modern Google Quick Share
+                                    runCatching {
+                                        val drainDeadlineMs = System.currentTimeMillis() + 2_000L
+                                        while (System.currentTimeMillis() < drainDeadlineMs) {
+                                            val remainingMs = (drainDeadlineMs - System.currentTimeMillis()).coerceAtLeast(100L)
+                                            val postFrame = kotlinx.coroutines.withTimeoutOrNull(remainingMs) {
+                                                frameChannel.receiveCatching().getOrNull()
+                                            } ?: break
+                                            if (QuickShareFrames.isKeepAliveRequest(postFrame)) {
+                                                LengthPrefixedFrameIo.writeFrame(
+                                                    output,
+                                                    cipher.encrypt(QuickShareFrames.encodeKeepAlive(true))
+                                                )
+                                                output.flush()
+                                            } else if (QuickShareFrames.decodeFrameType(postFrame) == QuickShareFrames.FRAME_DISCONNECTION) {
+                                                val disc = QuickShareFrames.decodeDisconnection(postFrame)
+                                                if (disc?.requestSafeToDisconnect == true) {
+                                                    LengthPrefixedFrameIo.writeFrame(
+                                                        output,
+                                                        cipher.encrypt(
+                                                            QuickShareFrames.encodeDisconnection(
+                                                                requestSafeToDisconnect = false,
+                                                                ackSafeToDisconnect = true,
+                                                            )
+                                                        )
+                                                    )
+                                                    output.flush()
+                                                }
+                                                break
+                                            }
+                                        }
+                                    }
+                                    break
+                                }
                             }
                         }
+                    } finally {
+                        activeFileWriters.values.forEach { it.abort() }
+                        activeFileWriters.clear()
+                        activeFileMetas.clear()
+                        controlBuffers.clear()
                     }
 
                     cancelTransferNotification()
@@ -808,6 +840,10 @@ class QuickDropForegroundService : Service() {
         private const val CHANNEL_TRANSFER = "quickdrop_transfer"
         private const val NOTIF_SERVICE_ID = 1001
         private const val NOTIF_TRANSFER_ID = 1002
+        private const val FRAME_CHANNEL_CAPACITY = 4
+        private const val MAX_CONTROL_PAYLOAD_BYTES = 1 * 1024 * 1024
+        private const val PROGRESS_UI_THROTTLE_MS = 120L
+        private const val PROGRESS_NOTIF_THROTTLE_MS = 450L
 
         const val ACTION_ACCEPT = "com.quickdrop.action.ACCEPT"
         const val ACTION_REJECT = "com.quickdrop.action.REJECT"

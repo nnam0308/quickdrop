@@ -4,8 +4,12 @@ import android.app.Activity
 import android.app.Application
 import android.app.KeyguardManager
 import android.app.LocaleManager
+import android.app.UiModeManager
+import android.content.ComponentCallbacks2
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.os.Build
@@ -15,6 +19,7 @@ import android.os.PowerManager
 import android.util.Log
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
+import com.example.ui.ImagePreviewUtils
 import com.example.ui.IncomingOfferOverlayManager
 import com.quickdrop.discovery.BleNearbyManager
 import com.quickdrop.discovery.NsdDiscoveryManager
@@ -96,8 +101,35 @@ class QuickDropApplication : Application() {
         appScope.launch {
             val settings = container.preferences.settingsFlow.first()
             applyAppLanguage(this@QuickDropApplication, settings.languageTag)
-            applyThemeMode(settings.themeMode)
+            applyThemeMode(this@QuickDropApplication, settings.themeMode)
         }
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (currentThemeMode == ThemeMode.SYSTEM) {
+            lastSyncedAlias = null
+            syncLauncherIcon(this, ThemeMode.SYSTEM)
+        }
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        when {
+            level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND ||
+                level == ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN -> {
+                ImagePreviewUtils.trimMemory(clearAll = true)
+            }
+            level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW -> {
+                ImagePreviewUtils.trimMemory(clearAll = false)
+            }
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onLowMemory() {
+        super.onLowMemory()
+        ImagePreviewUtils.trimMemory(clearAll = true)
     }
 
     private fun isScreenOffOrLocked(): Boolean {
@@ -144,8 +176,100 @@ class QuickDropApplication : Application() {
         private const val LOCALE_CACHE_PREFS = "quickdrop_locale_cache"
         private const val LOCALE_CACHE_KEY = "tag"
 
-        fun applyThemeMode(themeMode: ThemeMode) {
+        private const val ALIAS_SYSTEM = "com.example.MainActivitySystem"
+        private const val ALIAS_LIGHT = "com.example.MainActivityLight"
+        private const val ALIAS_DARK = "com.example.MainActivityDark"
+
+        @Volatile
+        private var currentThemeMode: ThemeMode = ThemeMode.SYSTEM
+
+        @Volatile
+        private var lastSyncedAlias: String? = null
+
+        @Volatile
+        private var lastAppliedNightMode: Int? = null
+
+        fun applyThemeMode(context: Context, themeMode: ThemeMode) {
+            val appCtx = context.applicationContext ?: context
+            currentThemeMode = themeMode
             IncomingOfferOverlayManager.setThemeMode(themeMode)
+
+            // 1. Immediately switch launcher alias first so PackageManager broadcasts ACTION_PACKAGE_CHANGED
+            //    and launchers flush their cached icon bitmap right away.
+            syncLauncherIcon(appCtx, themeMode)
+
+            // 2. Sync Android 12+ app-level night mode so splash screen & cached night-qualified drawables
+            //    match immediately.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                runCatching {
+                    val uiModeManager = appCtx.getSystemService(UiModeManager::class.java) ?: return@runCatching
+                    val targetNightMode = when (themeMode) {
+                        ThemeMode.LIGHT -> UiModeManager.MODE_NIGHT_NO
+                        ThemeMode.DARK -> UiModeManager.MODE_NIGHT_YES
+                        ThemeMode.SYSTEM -> UiModeManager.MODE_NIGHT_AUTO
+                    }
+                    if (lastAppliedNightMode != targetNightMode) {
+                        lastAppliedNightMode = targetNightMode
+                        uiModeManager.setApplicationNightMode(targetNightMode)
+                    }
+                }
+            }
+        }
+
+        private fun isSystemDark(): Boolean {
+            val uiMode = Resources.getSystem().configuration.uiMode
+            return (uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        }
+
+        private fun syncLauncherIcon(context: Context, themeMode: ThemeMode) {
+            val useDarkIcon = when (themeMode) {
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+                ThemeMode.SYSTEM -> isSystemDark()
+            }
+            val targetAlias = if (useDarkIcon) ALIAS_DARK else ALIAS_LIGHT
+            if (lastSyncedAlias == targetAlias) return
+
+            val pm = context.packageManager
+            val pkg = context.packageName
+            val allAliases = listOf(ALIAS_SYSTEM, ALIAS_LIGHT, ALIAS_DARK)
+            val targetComponent = ComponentName(pkg, targetAlias)
+
+            val needsUpdate = allAliases.any { alias ->
+                val comp = ComponentName(pkg, alias)
+                val state = pm.getComponentEnabledSetting(comp)
+                if (alias == targetAlias) {
+                    state != PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                } else {
+                    // On fresh install, ALIAS_SYSTEM is DEFAULT (manifest enabled=true), so treat DEFAULT on non-target as needing disable
+                    state != PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+                }
+            }
+
+            if (needsUpdate) {
+                runCatching {
+                    // Enable the target alias FIRST so there is never a gap with zero launcher activities
+                    pm.setComponentEnabledSetting(
+                        targetComponent,
+                        PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                        PackageManager.DONT_KILL_APP,
+                    )
+                    allAliases.forEach { alias ->
+                        if (alias != targetAlias) {
+                            pm.setComponentEnabledSetting(
+                                ComponentName(pkg, alias),
+                                PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                                PackageManager.DONT_KILL_APP,
+                            )
+                        }
+                    }
+                    lastSyncedAlias = targetAlias
+                }.onFailure { err ->
+                    Log.w("QuickDropApp", "Failed to switch launcher icon alias", err)
+                }
+            } else {
+                lastSyncedAlias = targetAlias
+            }
         }
 
         fun getCachedLanguageTag(context: Context): String {

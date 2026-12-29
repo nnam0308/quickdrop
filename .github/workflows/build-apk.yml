@@ -35,7 +35,7 @@ jobs:
           fi
 
       - name: Build Debug APKs
-        run: ./gradlew assembleDebug
+        run: ./gradlew assembleDebug -PenableAbiSplits=true
 
       - name: Prepare APKs and Version Info
         id: app_info
@@ -63,13 +63,10 @@ jobs:
           echo "is_pre=$IS_PRE" >> $GITHUB_OUTPUT
           echo "label=$LABEL" >> $GITHUB_OUTPUT
           
-          echo "=== Danh sách file APK gốc do Gradle tạo ra ==="
-          ls -lh app/build/outputs/apk/debug/
-          
           OUT_DIR="release_apks"
           mkdir -p "$OUT_DIR"
           
-          # Đổi tên 5 file APK tách riêng từng kiến trúc
+          # Đổi tên 5 file APK theo đúng kiến trúc
           for apk in app/build/outputs/apk/debug/*.apk; do
             filename=$(basename "$apk")
             if [[ "$filename" == *"arm64-v8a"* ]]; then
@@ -85,14 +82,33 @@ jobs:
             fi
           done
 
-          # Kiểm tra chắc chắn đã có đủ 5 file trước khi tạo Release
-          COUNT=$(ls -1 "$OUT_DIR"/*.apk 2>/dev/null | wc -l)
-          echo "=== Số lượng APK đã chuẩn bị: $COUNT ==="
-          ls -lh "$OUT_DIR"
-          if [ "$COUNT" -lt 5 ]; then
-            echo "LỖI: Gradle chưa xuất đủ 5 bản APK. Hãy kiểm tra lại khối splits trong app/build.gradle.kts!"
-            exit 1
-          fi
+          # Kiểm tra đủ 5 file APK thật sự tách ABI (không nhân bản file universal giả)
+          for arch in "arm-v8a" "armeabi-v7a" "x86" "x86_64" "universal"; do
+            if [ ! -f "$OUT_DIR/QuickDrop-v${SAFE_VERSION}-${arch}.apk" ]; then
+              echo "ERROR: Missing split APK for ${arch} in app/build/outputs/apk/debug/"
+              ls -la app/build/outputs/apk/debug/
+              exit 1
+            fi
+          done
+
+          # Xác minh mỗi APK riêng biệt chỉ chứa đúng thư viện lib/<abi>/ của nó
+          verify_single_abi() {
+            local apk_path="$1"
+            local expected_abi="$2"
+            local found_abis
+            found_abis=$(unzip -Z1 "$apk_path" | awk -F'/' '/^lib\// {print $2}' | sort -u | tr '\n' ' ' | xargs)
+            echo "$(basename "$apk_path") -> ABIs: [${found_abis:-none}]"
+            if [ -n "$found_abis" ] && [ "$found_abis" != "$expected_abi" ]; then
+              echo "ERROR: $(basename "$apk_path") expected only [$expected_abi], found [$found_abis]"
+              exit 1
+            fi
+          }
+
+          verify_single_abi "$OUT_DIR/QuickDrop-v${SAFE_VERSION}-arm-v8a.apk" "arm64-v8a"
+          verify_single_abi "$OUT_DIR/QuickDrop-v${SAFE_VERSION}-armeabi-v7a.apk" "armeabi-v7a"
+          verify_single_abi "$OUT_DIR/QuickDrop-v${SAFE_VERSION}-x86.apk" "x86"
+          verify_single_abi "$OUT_DIR/QuickDrop-v${SAFE_VERSION}-x86_64.apk" "x86_64"
+          echo "QuickDrop-v${SAFE_VERSION}-universal.apk -> ABIs: [$(unzip -Z1 "$OUT_DIR/QuickDrop-v${SAFE_VERSION}-universal.apk" | awk -F'/' '/^lib\// {print $2}' | sort -u | tr '\n' ' ' | xargs)]"
 
       - name: Get Changelog
         id: changelog
