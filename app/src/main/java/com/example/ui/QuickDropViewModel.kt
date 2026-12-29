@@ -10,12 +10,13 @@ import androidx.lifecycle.viewModelScope
 import com.example.QuickDropApplication
 import com.quickdrop.discovery.PermissionHelper
 import com.quickdrop.discovery.QrCodeGenerator
-import com.quickdrop.protocol.AppLanguage
 import com.quickdrop.protocol.DeviceType
 import com.quickdrop.protocol.EndpointInfoCodec
 import com.quickdrop.protocol.NearbyEndpoint
 import com.quickdrop.protocol.QrSharePayload
 import com.quickdrop.protocol.QuickShareFrames
+import com.quickdrop.protocol.SupportedLanguages
+import com.quickdrop.protocol.ThemeMode
 import com.quickdrop.protocol.VisibilityMode
 import com.quickdrop.service.CompletedFileRef
 import com.quickdrop.service.QuickDropForegroundService
@@ -50,12 +51,6 @@ data class QrDialogState(
     val deviceName: String = "",
 )
 
-sealed interface MicroGReleaseUiState {
-    data object Loading : MicroGReleaseUiState
-    data class Success(val release: MicroGReleaseInfo) : MicroGReleaseUiState
-    data class Error(val message: String) : MicroGReleaseUiState
-}
-
 class QuickDropViewModel(application: Application) : AndroidViewModel(application) {
     private val container = (application as QuickDropApplication).container
     private val app = application
@@ -69,11 +64,12 @@ class QuickDropViewModel(application: Application) : AndroidViewModel(applicatio
             SharingStarted.WhileSubscribed(5_000),
             UserSettings(
                 deviceName = QuickDropPreferences.defaultDeviceName(),
+                themeMode = ThemeMode.SYSTEM,
                 visibilityMode = VisibilityMode.EVERYONE_10_MIN,
                 temporaryVisibleUntilEpochMs = 0L,
                 saveTreeUri = null,
                 saveFolderLabel = null,
-                language = AppLanguage.SYSTEM,
+                languageTag = SupportedLanguages.SYSTEM_TAG,
             ),
         )
 
@@ -124,9 +120,6 @@ class QuickDropViewModel(application: Application) : AndroidViewModel(applicatio
 
     private val _qrState = MutableStateFlow<QrDialogState?>(null)
     val qrState: StateFlow<QrDialogState?> = _qrState.asStateFlow()
-
-    private val _microgReleaseState = MutableStateFlow<MicroGReleaseUiState?>(null)
-    val microgReleaseState: StateFlow<MicroGReleaseUiState?> = _microgReleaseState.asStateFlow()
 
     private val ownEndpointId = EndpointInfoCodec.generateEndpointId()
     private var lastBleProbeEpochMs = 0L
@@ -269,7 +262,6 @@ class QuickDropViewModel(application: Application) : AndroidViewModel(applicatio
                 target = endpoint,
                 senderDeviceName = settings.value.deviceName,
                 items = items,
-                senderEmail = settings.value.signedInEmail,
                 onAwaitingAcceptance = { pin, stage ->
                     QuickDropTransferController.postState(
                         TransferUiState.AwaitingAcceptance(
@@ -350,42 +342,19 @@ class QuickDropViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
-    fun updateLanguage(language: AppLanguage) {
+    fun updateThemeMode(mode: ThemeMode) {
         viewModelScope.launch {
-            container.preferences.setLanguage(language)
-            QuickDropApplication.applyAppLanguage(app, language)
+            container.preferences.setThemeMode(mode)
+            QuickDropApplication.applyThemeMode(mode)
         }
     }
 
-    fun updateSignedInEmail(email: String?, enableYourDevices: Boolean = false) {
+    fun updateLanguage(languageTag: String, onApplied: () -> Unit = {}) {
+        QuickDropApplication.applyAppLanguage(app, languageTag)
         viewModelScope.launch {
-            container.preferences.setSignedInEmail(email)
-            if (enableYourDevices && !email.isNullOrBlank()) {
-                container.preferences.setVisibilityMode(VisibilityMode.YOUR_DEVICES)
-                if (PermissionHelper.hasDiscoveryPermissions(app)) {
-                    QuickDropForegroundService.start(app, settings.value.deviceName, "QuickDrop")
-                }
-            } else if (email.isNullOrBlank() && settings.value.visibilityMode == VisibilityMode.YOUR_DEVICES) {
-                ensureServiceMatchesVisibility()
-            }
+            container.preferences.setLanguageTag(languageTag)
+            onApplied()
         }
-    }
-
-    fun loadLatestMicroGRelease() {
-        _microgReleaseState.value = MicroGReleaseUiState.Loading
-        viewModelScope.launch {
-            MicroGAuthHelper.fetchLatestMicroGRelease()
-                .onSuccess { info ->
-                    _microgReleaseState.value = MicroGReleaseUiState.Success(info)
-                }
-                .onFailure { err ->
-                    _microgReleaseState.value = MicroGReleaseUiState.Error(err.message ?: "Failed to load")
-                }
-        }
-    }
-
-    fun clearMicroGReleaseState() {
-        _microgReleaseState.value = null
     }
 
     fun openQrSheet() {

@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">QuickDrop</string>
+    <string name="screen_title">QuickDrop</string>
+
+    <!-- Navigation & Top Bar -->
+    <string name="nav_receive">Ontvangen</string>
+    <string name="nav_send">Verzenden</string>
+    <string name="nav_settings">Instellingen</string>
+    <string name="cd_back">Terug</string>
+    <string name="cd_help">Help</string>
+    <string name="cd_qr_code">QR-code tonen</string>
+    <string name="cd_device_avatar">Apparaatavatar</string>
+    <string name="cd_visibility_badge">Zichtbaarheidsindicator</string>
+    <string name="cd_select_files">Bestanden selecteren om te delen</string>
+    <string name="cd_ready_to_receive">Animatie klaar om te ontvangen</string>
+
+    <!-- Common sections -->
+    <string name="section_device_name">Naam van je apparaat bij verzenden/ontvangen</string>
+    <string name="section_shared_with_you">Met jou gedeeld</string>
+    <string name="section_send_nearby">Verzenden naar apparaten in de buurt</string>
+
+    <!-- Visibility -->
+    <string name="visibility_temp_everyone">Iedereen gedurende 10 minuten</string>
+    <string name="visibility_always">Zichtbaar voor iedereen</string>
+    <string name="visibility_hidden">Verborgen voor apparaten in de buurt</string>
+
+    <!-- Send Screen -->
+    <string name="card_choose_files_title">Bestanden selecteren om te delen</string>
+    <string name="card_choose_files_empty">Geen bestanden geselecteerd</string>
+    <string name="action_select">Selecteren</string>
+    <string name="action_change">Wijzigen</string>
+    <string name="action_clear">Wissen</string>
+    <string name="nearby_searching">Zoeken naar apparaten in de buurt…</string>
+    <string name="nearby_empty_title">Geen apparaten in de buurt gevonden</string>
+    <string name="nearby_empty_hint">Zorg dat beide apparaten op hetzelfde wifi-netwerk zitten, Bluetooth aan staat en Quick Share op Iedereen staat.</string>
+    <string name="nearby_ble_named_hint">Bluetooth-signaal gedetecteerd van %1$s — zet Quick Share op Iedereen via dezelfde wifi of gebruik de QR-code.</string>
+    <string name="nearby_ble_detected_hint">Telefoonsignaal in de buurt gedetecteerd (%1$d) — zet Quick Share op Iedereen via dezelfde wifi of gebruik de QR-code.</string>
+    <string name="nearby_bluetooth_off_hint">Bluetooth staat uit — zet Bluetooth aan om Android-telefoons in de buurt te vinden.</string>
+    <string name="action_retry">Opnieuw scannen</string>
+    <string name="device_type_phone">Telefoon</string>
+    <string name="device_type_tablet">Tablet</string>
+    <string name="device_type_laptop">Pc</string>
+    <string name="device_type_unknown">Apparaat</string>
+
+    <string name="card_selected_files_title">Geselecteerde bestanden</string>
+    <string name="action_clear_files">Bestanden wissen</string>
+    <string name="cd_expand_files">Geselecteerde bestanden tonen</string>
+    <string name="cd_collapse_files">Geselecteerde bestanden verbergen</string>
+    <string name="send_status_connecting">Verbinden…</string>
+    <string name="send_status_exchanging_keys">Beveiligde verbinding maken…</string>
+    <string name="send_status_waiting">Wachten…</string>
+    <string name="send_status_pin">PIN: %1$s</string>
+    <string name="send_status_sending">Verzenden…</string>
+    <string name="send_inline_progress">%1$d%% • %2$s/s</string>
+    <string name="send_tap_to_cancel">Tik om te annuleren</string>
+
+    <plurals name="selected_items_summary">
+        <item quantity="one">%1$d item • %2$s</item>
+        <item quantity="other">%1$d items • %2$s</item>
+    </plurals>
+    <plurals name="selected_items_count">
+        <item quantity="one">%1$d bestand</item>
+        <item quantity="other">%1$d bestanden</item>
+    </plurals>
+
+    <!-- Receive Screen -->
+    <string name="ready_to_receive">Klaar om te ontvangen</string>
+    <string name="receiving_hidden_title">Zichtbaarheid staat uit</string>
+    <string name="receiving_hidden_hint">Tik op je apparaatkaart hierboven om zichtbaar te worden</string>
+    <string name="turn_on_visibility">Zichtbaarheid aanzetten</string>
+
+    <!-- Picker Sheet -->
+    <string name="picker_title">Kies wat je wilt delen</string>
+    <string name="picker_files">Bestanden</string>
+    <string name="picker_files_desc">Kies een of meer bestanden, foto’s of video’s</string>
+    <string name="picker_folder">Map</string>
+    <string name="picker_folder_desc">Behoud de volledige geneste mappenstructuur</string>
+    <string name="picker_text_link">Tekst of link</string>
+    <string name="picker_text_link_desc">Plak tekst of een URL om snel te verzenden</string>
+    <string name="text_dialog_title">Tekst of link delen</string>
+    <string name="text_dialog_hint">Voer tekst of een https:// link in</string>
+    <string name="action_add">Toevoegen</string>
+    <string name="action_cancel">Annuleren</string>
+
+    <!-- Incoming / Transfer / Completed -->
+    <string name="incoming_title">Inkomend bestand</string>
+    <string name="incoming_from">%1$s wil delen</string>
+    <string name="receive_accept_prompt">Verzoek accepteren?</string>
+    <string name="receive_declined">Overdracht geweigerd</string>
+    <string name="receive_cancelled_by_sender">Afzender heeft de overdracht geannuleerd</string>
+    <string name="receive_completed">Ontvangen</string>
+    <string name="receive_receiving_pct">Ontvangen… %1$d%%</string>
+    <string name="action_remove_card">Sluiten</string>
+    <string name="pin_label">PIN-code bevestigen</string>
+    <string name="action_accept">Accepteren</string>
+    <string name="action_decline">Weigeren</string>
+    <string name="transfer_sending">Verzenden naar %1$s</string>
+    <string name="transfer_receiving">Ontvangen van %1$s</string>
+    <string name="transfer_speed_eta">%1$s/s • nog %2$s</string>
+    <string name="transfer_complete_title">Overdracht voltooid</string>
+    <string name="transfer_complete_sent">Verzonden naar %1$s</string>
+    <string name="transfer_complete_received">Ontvangen van %1$s</string>
+    <string name="transfer_checksum_verified">SHA-256 geverifieerd</string>
+    <string name="action_open_file">Bestand openen</string>
+    <string name="action_done">Klaar</string>
+    <string name="transfer_error_title">Overdracht mislukt</string>
+    <string name="action_dismiss">Sluiten</string>
+    <string name="no_lan_port_error">Verbind met dezelfde wifi-LAN of scan de QR-code om te verzenden.</string>
+
+    <plurals name="offer_item_image">
+        <item quantity="one">%1$d afbeelding (%2$s)</item>
+        <item quantity="other">%1$d afbeeldingen (%2$s)</item>
+    </plurals>
+    <plurals name="offer_item_video">
+        <item quantity="one">%1$d video (%2$s)</item>
+        <item quantity="other">%1$d video’s (%2$s)</item>
+    </plurals>
+    <plurals name="offer_item_audio">
+        <item quantity="one">%1$d audiobestand (%2$s)</item>
+        <item quantity="other">%1$d audiobestanden (%2$s)</item>
+    </plurals>
+    <plurals name="offer_item_generic">
+        <item quantity="one">%1$d bestand (%2$s)</item>
+        <item quantity="other">%1$d bestanden (%2$s)</item>
+    </plurals>
+    <plurals name="offer_item_link">
+        <item quantity="one">%1$d link</item>
+        <item quantity="other">%1$d links</item>
+    </plurals>
+    <plurals name="offer_item_text">
+        <item quantity="one">%1$d tekstfragment</item>
+        <item quantity="other">%1$d tekstfragmenten</item>
+    </plurals>
+
+    <!-- Settings -->
+    <string name="settings_title">Instellingen</string>
+    <string name="settings_device_name">Apparaatnaam</string>
+    <string name="settings_theme">Weergave</string>
+    <string name="theme_light">Licht</string>
+    <string name="theme_dark">Donker</string>
+    <string name="theme_system">Systeem volgen</string>
+    <string name="settings_visibility">Zichtbaarheid</string>
+    <string name="settings_visibility_hidden">Verborgen</string>
+    <string name="settings_visibility_always">Iedereen</string>
+    <string name="settings_visibility_always_desc">Iedereen in de buurt</string>
+    <string name="settings_visibility_10min">Iedereen gedurende 10 minuten</string>
+    <string name="settings_visibility_10min_desc">Iedereen in de buurt gedurende 10 minuten</string>
+    <string name="settings_save_location">Opslaglocatie</string>
+    <string name="settings_default_downloads">Downloads/QuickDrop (Standaard)</string>
+    <string name="settings_change_folder">Map kiezen</string>
+    <string name="settings_reset_folder">Herstellen</string>
+    <string name="settings_language">Taal</string>
+    <string name="settings_language_count">%1$d ondersteunde talen</string>
+    <string name="language_search_hint">Taal zoeken…</string>
+    <string name="language_search_empty">Geen overeenkomende taal gevonden</string>
+    <string name="lang_system">Systeem volgen</string>
+    <string name="settings_floating_popup">Zwevende bevestigingspop-up</string>
+    <string name="settings_floating_popup_enabled">Ingeschakeld — schuift onder de statusbalk als QuickDrop op de achtergrond staat of gesloten is.</string>
+    <string name="settings_floating_popup_missing">Sta weergave over andere apps toe om de pop-up te tonen wanneer QuickDrop op de achtergrond staat of gesloten is.</string>
+    <string name="action_allow_overlay">Inschakelen</string>
+    <string name="action_overlay_enabled">Ingeschakeld</string>
+    <string name="action_save">Opslaan</string>
+
+    <!-- Permissions -->
+    <string name="perm_banner_title">Machtigingen nodig voor detectie</string>
+    <string name="perm_banner_body">QuickDrop heeft machtigingen voor lokaal netwerk, wifi, Bluetooth en meldingen nodig om Quick Share-apparaten in de buurt te vinden.</string>
+    <string name="overlay_banner_title">Zwevende bevestigingspop-up inschakelen</string>
+    <string name="overlay_banner_body">Sta weergave over andere apps toe zodat verzoeken onder de statusbalk verschijnen als QuickDrop gesloten is of op de achtergrond staat.</string>
+    <string name="perm_grant_button">Toestaan</string>
+    <string name="perm_dialog_title">Toegang in de buurt toestaan</string>
+    <string name="perm_dialog_body">QuickDrop werkt 100% lokaal zonder Google Play Services. Het gebruikt lokaal netwerk, wifi, Bluetooth en meldingen om apparaten te vinden en bestanden te ontvangen.</string>
+    <string name="perm_open_settings">Instellingen openen</string>
+
+    <!-- QR Sheet -->
+    <string name="qr_title">Delen via QR-code</string>
+    <string name="qr_subtitle">Laat een ander QuickDrop-apparaat rechtstreeks verbinden via wifi-LAN.</string>
+    <string name="qr_no_wifi">Verbind met wifi om een lokale QR-code te genereren.</string>
+    <string name="qr_endpoint_label">%1$s • %2$s:%3$d</string>
+
+    <!-- Help Dialog -->
+    <string name="help_title">Over QuickDrop</string>
+    <string name="help_body">QuickDrop implementeert Quick Share-detectie en UKEY2-versleutelde overdrachten zonder Google Play Services.\n\n• Wifi-LAN (_FC9F5ED42C8A._tcp.) met mDNS\n• Compatibiliteit met Samsung, Google en Windows Quick Share\n• BLE wake-up en wifi Direct als terugval\n• Lettertype: Google Sans Flex (OFL 1.1, ROND=100)\n• Iconen: Material Symbols Rounded.</string>
+    <string name="action_close">Sluiten</string>
+
+    <!-- Share Sheet -->
+    <string name="share_sheet_title">Delen via QuickDrop</string>
+    <string name="share_sheet_subtitle">Tik op een apparaat in de buurt om te verzenden</string>
+    <string name="share_sheet_open_app">QuickDrop openen</string>
+    <string name="shared_text_title">Gedeelde tekst</string>
+    <string name="shared_link_title">Gedeelde link</string>
+</resources>

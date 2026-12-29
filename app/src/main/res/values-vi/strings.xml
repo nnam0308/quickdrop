@@ -9,7 +9,6 @@
     <string name="nav_settings">Cài đặt</string>
     <string name="cd_back">Quay lại</string>
     <string name="cd_help">Trợ giúp</string>
-    <string name="cd_profile_avatar">Hồ sơ tài khoản</string>
     <string name="cd_qr_code">Hiện mã QR</string>
     <string name="cd_device_avatar">Ảnh đại diện thiết bị</string>
     <string name="cd_visibility_badge">Trạng thái hiển thị</string>
@@ -24,7 +23,6 @@
     <!-- Visibility -->
     <string name="visibility_temp_everyone">Mọi người trong 10 phút</string>
     <string name="visibility_always">Luôn hiển thị với mọi người</string>
-    <string name="visibility_your_devices_summary">Các thiết bị của bạn (%1$s)</string>
     <string name="visibility_hidden">Đang ẩn với thiết bị ở gần</string>
 
     <!-- Send Screen -->
@@ -129,30 +127,13 @@
 
     <!-- Settings -->
     <string name="settings_title">Cài đặt</string>
-    <string name="settings_account">Tài khoản</string>
-    <string name="account_not_signed_in">Chưa đăng nhập tài khoản</string>
-    <string name="account_microg_subtitle">Đăng nhập qua MicroG RE (app.revanced.android.gms)</string>
-    <string name="account_signed_in_via_microg">Đã đăng nhập qua MicroG RE</string>
-    <string name="action_sign_in">Đăng nhập</string>
-    <string name="action_sign_out">Đăng xuất</string>
-    <string name="action_switch_account">Đổi tài khoản</string>
-    <string name="action_manage_google_account">Quản lý tài khoản Google của bạn</string>
-    <string name="microg_missing_title">MicroG RE chưa được cài đặt</string>
-    <string name="microg_missing_body">Cần cài đặt MicroG RE (app.revanced.android.gms) để đăng nhập tài khoản.</string>
-    <string name="action_download">Tải xuống</string>
-    <string name="microg_releases_title">Tải xuống MicroG RE</string>
-    <string name="microg_releases_loading">Đang tìm phiên bản mới nhất…</string>
-    <string name="microg_releases_version">Phiên bản %1$s</string>
-    <string name="microg_releases_empty">Không tìm thấy tệp APK trong bản phát hành mới nhất.</string>
-    <string name="microg_releases_error">Không thể tải danh sách phiên bản từ GitHub.</string>
-    <string name="action_open_github">Mở GitHub</string>
-    <string name="microg_signin_failed">Không thể mở trình đăng nhập MicroG RE. Hãy kiểm tra tài khoản trong MicroG RE.</string>
     <string name="settings_device_name">Tên thiết bị</string>
+    <string name="settings_theme">Giao diện</string>
+    <string name="theme_light">Sáng</string>
+    <string name="theme_dark">Tối</string>
+    <string name="theme_system">Theo hệ thống</string>
     <string name="settings_visibility">Chế độ hiển thị</string>
     <string name="settings_visibility_hidden">Ẩn</string>
-    <string name="settings_visibility_your_devices">Các thiết bị của bạn</string>
-    <string name="settings_visibility_your_devices_desc">Chỉ những thiết bị đã đăng nhập vào %1$s</string>
-    <string name="settings_visibility_your_devices_signin_hint">Đăng nhập tài khoản để sử dụng chế độ này</string>
     <string name="settings_visibility_always">Mọi người</string>
     <string name="settings_visibility_always_desc">Bất cứ ai ở gần</string>
     <string name="settings_visibility_10min">Mọi người trong 10 phút</string>
@@ -162,9 +143,10 @@
     <string name="settings_change_folder">Chọn thư mục</string>
     <string name="settings_reset_folder">Mặc định</string>
     <string name="settings_language">Ngôn ngữ</string>
+    <string name="settings_language_count">Hỗ trợ %1$d ngôn ngữ</string>
+    <string name="language_search_hint">Tìm ngôn ngữ…</string>
+    <string name="language_search_empty">Không tìm thấy ngôn ngữ phù hợp</string>
     <string name="lang_system">Theo hệ thống</string>
-    <string name="lang_en">English</string>
-    <string name="lang_vi">Tiếng Việt</string>
     <string name="settings_floating_popup">Popup xác nhận nổi</string>
     <string name="settings_floating_popup_enabled">Đã bật — trượt xuống dưới thanh trạng thái khi QuickDrop chạy nền hoặc đã đóng đa nhiệm.</string>
     <string name="settings_floating_popup_missing">Cho phép hiển thị trên ứng dụng khác để hiện popup xác nhận nổi khi QuickDrop chạy nền hoặc đã đóng đa nhiệm.</string>
@@ -190,7 +172,7 @@
 
     <!-- Help Dialog -->
     <string name="help_title">Giới thiệu QuickDrop</string>
-    <string name="help_body">QuickDrop tương thích khám phá Quick Share và mã hóa UKEY2 mà không cần Google Play Services.\n\n• mDNS qua Wi-Fi LAN (_FC9F5ED42C8A._tcp.)\n• Hỗ trợ tương thích Samsung và Quick Share trên Windows\n• Đánh thức BLE và dự phòng Wi-Fi Direct\n• Tùy chọn đăng nhập tài khoản qua MicroG RE (app.revanced.android.gms)\n• Phông chữ: Google Sans Flex (OFL 1.1, ROND=100)\n• Biểu tượng: Material Symbols Rounded.</string>
+    <string name="help_body">QuickDrop tương thích khám phá Quick Share và mã hóa UKEY2 mà không cần Google Play Services.\n\n• mDNS qua Wi-Fi LAN (_FC9F5ED42C8A._tcp.)\n• Hỗ trợ tương thích Samsung, Google và Quick Share trên Windows\n• Đánh thức BLE và dự phòng Wi-Fi Direct\n• Phông chữ: Google Sans Flex (OFL 1.1, ROND=100)\n• Biểu tượng: Material Symbols Rounded.</string>
     <string name="action_close">Đóng</string>
 
     <!-- Share Sheet -->

@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">QuickDrop</string>
+    <string name="screen_title">QuickDrop</string>
+
+    <!-- Navigation & Top Bar -->
+    <string name="nav_receive">Al</string>
+    <string name="nav_send">Gönder</string>
+    <string name="nav_settings">Ayarlar</string>
+    <string name="cd_back">Geri</string>
+    <string name="cd_help">Yardım</string>
+    <string name="cd_qr_code">QR kodunu göster</string>
+    <string name="cd_device_avatar">Cihaz avatarı</string>
+    <string name="cd_visibility_badge">Görünürlük göstergesi</string>
+    <string name="cd_select_files">Paylaşılacak dosyaları seç</string>
+    <string name="cd_ready_to_receive">Almaya hazır animasyonu</string>
+
+    <!-- Common sections -->
+    <string name="section_device_name">Gönderirken/alırken cihaz adınız</string>
+    <string name="section_shared_with_you">Sizinle paylaşılanlar</string>
+    <string name="section_send_nearby">Yakındaki cihazlara gönder</string>
+
+    <!-- Visibility -->
+    <string name="visibility_temp_everyone">10 dakika boyunca herkes</string>
+    <string name="visibility_always">Herkes tarafından görünür</string>
+    <string name="visibility_hidden">Yakındaki cihazlardan gizli</string>
+
+    <!-- Send Screen -->
+    <string name="card_choose_files_title">Paylaşılacak dosyaları seç</string>
+    <string name="card_choose_files_empty">Hiç dosya seçilmedi</string>
+    <string name="action_select">Seç</string>
+    <string name="action_change">Değiştir</string>
+    <string name="action_clear">Temizle</string>
+    <string name="nearby_searching">Yakındaki cihazlar aranıyor…</string>
+    <string name="nearby_empty_title">Yakında cihaz bulunamadı</string>
+    <string name="nearby_empty_hint">Her iki cihazın da aynı Wi-Fi ağında olduğundan, Bluetooth’un açık olduğundan ve Quick Share’in Herkes olarak ayarlandığından emin olun.</string>
+    <string name="nearby_ble_named_hint">%1$s cihazından Bluetooth sinyali algılandı — aynı Wi-Fi ağında Quick Share’i Herkes yapın veya QR kodu kullanın.</string>
+    <string name="nearby_ble_detected_hint">Yakında telefon sinyali algılandı (%1$d) — aynı Wi-Fi ağında Quick Share’i Herkes yapın veya QR kodu kullanın.</string>
+    <string name="nearby_bluetooth_off_hint">Bluetooth kapalı — yakındaki Android telefonları bulmaya yardımcı olması için Bluetooth’u açın.</string>
+    <string name="action_retry">Tekrar tara</string>
+    <string name="device_type_phone">Telefon</string>
+    <string name="device_type_tablet">Tablet</string>
+    <string name="device_type_laptop">Bilgisayar</string>
+    <string name="device_type_unknown">Cihaz</string>
+
+    <string name="card_selected_files_title">Seçilen dosyalar</string>
+    <string name="action_clear_files">Dosyaları temizle</string>
+    <string name="cd_expand_files">Seçilen dosyaları göster</string>
+    <string name="cd_collapse_files">Seçilen dosyaları gizle</string>
+    <string name="send_status_connecting">Bağlanıyor…</string>
+    <string name="send_status_exchanging_keys">Güvenli bağlantı kuruluyor…</string>
+    <string name="send_status_waiting">Bekleniyor…</string>
+    <string name="send_status_pin">PIN: %1$s</string>
+    <string name="send_status_sending">Gönderiliyor…</string>
+    <string name="send_inline_progress">%1$d%% • %2$s/sn</string>
+    <string name="send_tap_to_cancel">İptal etmek için dokunun</string>
+
+    <plurals name="selected_items_summary">
+        <item quantity="one">%1$d öğe • %2$s</item>
+        <item quantity="other">%1$d öğe • %2$s</item>
+    </plurals>
+    <plurals name="selected_items_count">
+        <item quantity="one">%1$d dosya</item>
+        <item quantity="other">%1$d dosya</item>
+    </plurals>
+
+    <!-- Receive Screen -->
+    <string name="ready_to_receive">Almaya hazır</string>
+    <string name="receiving_hidden_title">Görünürlük kapalı</string>
+    <string name="receiving_hidden_hint">Görünür olmak için yukarıdaki cihaz kartınıza dokunun</string>
+    <string name="turn_on_visibility">Görünürlüğü aç</string>
+
+    <!-- Picker Sheet -->
+    <string name="picker_title">Ne paylaşacağınızı seçin</string>
+    <string name="picker_files">Dosyalar</string>
+    <string name="picker_files_desc">Bir veya daha fazla dosya, fotoğraf ya da video seçin</string>
+    <string name="picker_folder">Klasör</string>
+    <string name="picker_folder_desc">Tüm alt klasör yapısını koruyun</string>
+    <string name="picker_text_link">Metin veya bağlantı</string>
+    <string name="picker_text_link_desc">Hızlıca göndermek için metin veya URL yapıştırın</string>
+    <string name="text_dialog_title">Metin veya bağlantı paylaş</string>
+    <string name="text_dialog_hint">Metin veya https:// bağlantısı girin</string>
+    <string name="action_add">Ekle</string>
+    <string name="action_cancel">İptal</string>
+
+    <!-- Incoming / Transfer / Completed -->
+    <string name="incoming_title">Gelen paylaşım</string>
+    <string name="incoming_from">%1$s paylaşmak istiyor</string>
+    <string name="receive_accept_prompt">İstek kabul edilsin mi?</string>
+    <string name="receive_declined">Aktarım reddedildi</string>
+    <string name="receive_cancelled_by_sender">Gönderen aktarımı iptal etti</string>
+    <string name="receive_completed">Alındı</string>
+    <string name="receive_receiving_pct">Alınıyor… %1$d%%</string>
+    <string name="action_remove_card">Kapat</string>
+    <string name="pin_label">PIN kodunu onayla</string>
+    <string name="action_accept">Kabul et</string>
+    <string name="action_decline">Reddet</string>
+    <string name="transfer_sending">%1$s cihazına gönderiliyor</string>
+    <string name="transfer_receiving">%1$s cihazından alınıyor</string>
+    <string name="transfer_speed_eta">%1$s/sn • %2$s kaldı</string>
+    <string name="transfer_complete_title">Aktarım tamamlandı</string>
+    <string name="transfer_complete_sent">%1$s cihazına gönderildi</string>
+    <string name="transfer_complete_received">%1$s cihazından alındı</string>
+    <string name="transfer_checksum_verified">SHA-256 doğrulandı</string>
+    <string name="action_open_file">Dosyayı aç</string>
+    <string name="action_done">Bitti</string>
+    <string name="transfer_error_title">Aktarım başarısız</string>
+    <string name="action_dismiss">Kapat</string>
+    <string name="no_lan_port_error">Göndermek için aynı Wi-Fi LAN ağına bağlanın veya QR kodunu tarayın.</string>
+
+    <plurals name="offer_item_image">
+        <item quantity="one">%1$d görsel (%2$s)</item>
+        <item quantity="other">%1$d görsel (%2$s)</item>
+    </plurals>
+    <plurals name="offer_item_video">
+        <item quantity="one">%1$d video (%2$s)</item>
+        <item quantity="other">%1$d video (%2$s)</item>
+    </plurals>
+    <plurals name="offer_item_audio">
+        <item quantity="one">%1$d ses dosyası (%2$s)</item>
+        <item quantity="other">%1$d ses dosyası (%2$s)</item>
+    </plurals>
+    <plurals name="offer_item_generic">
+        <item quantity="one">%1$d dosya (%2$s)</item>
+        <item quantity="other">%1$d dosya (%2$s)</item>
+    </plurals>
+    <plurals name="offer_item_link">
+        <item quantity="one">%1$d bağlantı</item>
+        <item quantity="other">%1$d bağlantı</item>
+    </plurals>
+    <plurals name="offer_item_text">
+        <item quantity="one">%1$d metin parçası</item>
+        <item quantity="other">%1$d metin parçası</item>
+    </plurals>
+
+    <!-- Settings -->
+    <string name="settings_title">Ayarlar</string>
+    <string name="settings_device_name">Cihaz adı</string>
+    <string name="settings_theme">Görünüm</string>
+    <string name="theme_light">Açık</string>
+    <string name="theme_dark">Koyu</string>
+    <string name="theme_system">Sistemi takip et</string>
+    <string name="settings_visibility">Görünürlük</string>
+    <string name="settings_visibility_hidden">Gizli</string>
+    <string name="settings_visibility_always">Herkes</string>
+    <string name="settings_visibility_always_desc">Yakındaki herkes</string>
+    <string name="settings_visibility_10min">10 dakika boyunca herkes</string>
+    <string name="settings_visibility_10min_desc">10 dakika boyunca yakındaki herkes</string>
+    <string name="settings_save_location">Kayıt konumu</string>
+    <string name="settings_default_downloads">Downloads/QuickDrop (Varsayılan)</string>
+    <string name="settings_change_folder">Klasör seç</string>
+    <string name="settings_reset_folder">Sıfırla</string>
+    <string name="settings_language">Dil</string>
+    <string name="settings_language_count">%1$d dil destekleniyor</string>
+    <string name="language_search_hint">Dil ara…</string>
+    <string name="language_search_empty">Eşleşen dil bulunamadı</string>
+    <string name="lang_system">Sistemi takip et</string>
+    <string name="settings_floating_popup">Yüzen onay penceresi</string>
+    <string name="settings_floating_popup_enabled">Etkin — QuickDrop arka planda veya kapalıyken durum çubuğunun altından kayar.</string>
+    <string name="settings_floating_popup_missing">QuickDrop arka planda veya kapalıyken onay penceresini göstermek için diğer uygulamaların üzerinde görüntülemeye izin verin.</string>
+    <string name="action_allow_overlay">Etkinleştir</string>
+    <string name="action_overlay_enabled">Etkin</string>
+    <string name="action_save">Kaydet</string>
+
+    <!-- Permissions -->
+    <string name="perm_banner_title">Keşif için izinler gerekli</string>
+    <string name="perm_banner_body">QuickDrop, yakındaki Quick Share cihazlarını bulmak için yerel ağ, Wi-Fi, Bluetooth ve bildirim izinlerine ihtiyaç duyar.</string>
+    <string name="overlay_banner_title">Yüzen onay penceresini etkinleştir</string>
+    <string name="overlay_banner_body">QuickDrop kapalıyken veya arka plandayken isteklerin durum çubuğunun altında görünmesi için diğer uygulamaların üzerinde göstermeye izin verin.</string>
+    <string name="perm_grant_button">İzin ver</string>
+    <string name="perm_dialog_title">Yakın erişime izin ver</string>
+    <string name="perm_dialog_body" formatted="false">QuickDrop, Google Play Hizmetleri olmadan %100 yerel olarak çalışır. Cihaz bulmak ve dosya almak için yerel ağ, Wi-Fi, Bluetooth ve bildirimleri kullanır.</string>
+    <string name="perm_open_settings">Ayarları aç</string>
+
+    <!-- QR Sheet -->
+    <string name="qr_title">QR kodu ile paylaş</string>
+    <string name="qr_subtitle">Başka bir QuickDrop cihazının Wi-Fi LAN üzerinden doğrudan bağlanmasını sağlayın.</string>
+    <string name="qr_no_wifi">Yerel bir eşleştirme QR kodu oluşturmak için Wi-Fi ağına bağlanın.</string>
+    <string name="qr_endpoint_label">%1$s • %2$s:%3$d</string>
+
+    <!-- Help Dialog -->
+    <string name="help_title">QuickDrop Hakkında</string>
+    <string name="help_body">QuickDrop, Google Play Hizmetleri olmadan Quick Share keşfini ve UKEY2 şifreli aktarımları uygular.\n\n• mDNS ile Wi-Fi LAN (_FC9F5ED42C8A._tcp.)\n• Samsung, Google ve Windows Quick Share uyumluluğu\n• BLE uyandırma ve Wi-Fi Direct yedeği\n• Yazı tipi: Google Sans Flex (OFL 1.1, ROND=100)\n• Simgeler: Material Symbols Rounded.</string>
+    <string name="action_close">Kapat</string>
+
+    <!-- Share Sheet -->
+    <string name="share_sheet_title">QuickDrop ile Paylaş</string>
+    <string name="share_sheet_subtitle">Göndermek için yakındaki bir cihaza dokunun</string>
+    <string name="share_sheet_open_app">QuickDrop’u Aç</string>
+    <string name="shared_text_title">Paylaşılan metin</string>
+    <string name="shared_link_title">Paylaşılan bağlantı</string>
+</resources>

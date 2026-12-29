@@ -1,14 +1,19 @@
 package com.example
 
 import android.app.KeyguardManager
+import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.SideEffect
+import androidx.core.view.WindowCompat
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
@@ -73,6 +78,7 @@ import com.example.ui.MaterialSymbols
 import com.example.ui.SymbolIcon
 import com.example.ui.theme.QuickDropTheme
 import com.quickdrop.protocol.DeviceType
+import com.quickdrop.protocol.ThemeMode
 import com.quickdrop.protocol.TransferOffer
 import com.quickdrop.service.CompletedFileRef
 import com.quickdrop.service.FileStorageManager
@@ -89,16 +95,43 @@ import java.lang.ref.WeakReference
  * (with image-only thumbnail previews).
  */
 class IncomingOfferLockActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(QuickDropApplication.wrapContextWithLanguage(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         applyLockScreenWindowFlags()
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
+        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.isNavigationBarContrastEnforced = false
+            window.isStatusBarContrastEnforced = false
+        }
+        @Suppress("DEPRECATION")
+        window.navigationBarColor = android.graphics.Color.TRANSPARENT
         IncomingOfferOverlayManager.dismiss(applicationContext)
         activeInstance = WeakReference(this)
         isActive = true
 
+        val settingsFlow = (application as QuickDropApplication).container.preferences.settingsFlow
+
         setContent {
-            QuickDropTheme {
+            val settings by settingsFlow.collectAsStateWithLifecycle(initialValue = null)
+            val systemDark = isSystemInDarkTheme()
+            val darkTheme = when (settings?.themeMode ?: ThemeMode.SYSTEM) {
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+                ThemeMode.SYSTEM -> systemDark
+            }
+            SideEffect {
+                val controller = WindowCompat.getInsetsController(window, window.decorView)
+                controller.isAppearanceLightStatusBars = !darkTheme
+                controller.isAppearanceLightNavigationBars = !darkTheme
+            }
+            QuickDropTheme(darkTheme = darkTheme) {
                 val transferState by QuickDropTransferController.state.collectAsStateWithLifecycle()
                 val scope = rememberCoroutineScope()
                 var visible by remember { mutableStateOf(false) }

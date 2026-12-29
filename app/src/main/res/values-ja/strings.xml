@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">QuickDrop</string>
+    <string name="screen_title">QuickDrop</string>
+
+    <string name="nav_receive">受信</string>
+    <string name="nav_send">送信</string>
+    <string name="nav_settings">設定</string>
+    <string name="cd_back">戻る</string>
+    <string name="cd_help">ヘルプ</string>
+    <string name="cd_qr_code">QR コードを表示</string>
+    <string name="cd_device_avatar">デバイスアバター</string>
+    <string name="cd_visibility_badge">公開設定インジケーター</string>
+    <string name="cd_select_files">共有するファイルを選択</string>
+    <string name="cd_ready_to_receive">受信準備完了アニメーション</string>
+
+    <string name="section_device_name">送受信時のデバイス名</string>
+    <string name="section_shared_with_you">あなたと共有</string>
+    <string name="section_send_nearby">近くのデバイスに送信</string>
+
+    <string name="visibility_temp_everyone">全員（10 分間）</string>
+    <string name="visibility_always">全員に公開</string>
+    <string name="visibility_hidden">近くのデバイスから非表示</string>
+
+    <string name="card_choose_files_title">共有するファイルを選択</string>
+    <string name="card_choose_files_empty">ファイルが選択されていません</string>
+    <string name="action_select">選択</string>
+    <string name="action_change">変更</string>
+    <string name="action_clear">クリア</string>
+    <string name="nearby_searching">近くのデバイスを検索中…</string>
+    <string name="nearby_empty_title">近くのデバイスが見つかりません</string>
+    <string name="nearby_empty_hint">両方のデバイスが同じ Wi-Fi に接続され、Bluetooth がオンで、Quick Share が「全員」に設定されていることを確認してください。</string>
+    <string name="nearby_ble_named_hint">%1$s からの Bluetooth 信号を検出しました — 同じ Wi-Fi で Quick Share を「全員」にするか QR コードを使用してください。</string>
+    <string name="nearby_ble_detected_hint">近くのスマートフォンの信号を検出しました（%1$d）— 同じ Wi-Fi で Quick Share を「全員」にするか QR コードを使用してください。</string>
+    <string name="nearby_bluetooth_off_hint">Bluetooth がオフです — オンにすると近くの Android スマートフォンを検出しやすくなります。</string>
+    <string name="action_retry">再スキャン</string>
+    <string name="device_type_phone">スマートフォン</string>
+    <string name="device_type_tablet">タブレット</string>
+    <string name="device_type_laptop">PC</string>
+    <string name="device_type_unknown">デバイス</string>
+
+    <string name="card_selected_files_title">選択したファイル</string>
+    <string name="action_clear_files">ファイルをクリア</string>
+    <string name="cd_expand_files">選択したファイルを表示</string>
+    <string name="cd_collapse_files">選択したファイルを非表示</string>
+    <string name="send_status_connecting">接続中…</string>
+    <string name="send_status_exchanging_keys">検証中…</string>
+    <string name="send_status_waiting">待機中…</string>
+    <string name="send_status_pin">PIN：%1$s</string>
+    <string name="send_status_sending">送信中…</string>
+    <string name="send_inline_progress">%1$d%% • %2$s/s</string>
+    <string name="send_tap_to_cancel">タップしてキャンセル</string>
+
+    <plurals name="selected_items_summary">
+        <item quantity="other">%1$d 件 • %2$s</item>
+    </plurals>
+    <plurals name="selected_items_count">
+        <item quantity="other">%1$d ファイル</item>
+    </plurals>
+
+    <string name="ready_to_receive">受信の準備完了</string>
+    <string name="receiving_hidden_title">公開設定がオフです</string>
+    <string name="receiving_hidden_hint">上のデバイスカードをタップして公開をオンにしてください</string>
+    <string name="turn_on_visibility">公開をオンにする</string>
+
+    <string name="picker_title">共有する内容を選択</string>
+    <string name="picker_files">ファイル</string>
+    <string name="picker_files_desc">ファイル、写真、動画を 1 つ以上選択</string>
+    <string name="picker_folder">フォルダ</string>
+    <string name="picker_folder_desc">サブフォルダ構造をそのまま保持</string>
+    <string name="picker_text_link">テキストまたはリンク</string>
+    <string name="picker_text_link_desc">テキストや URL を貼り付けてすぐ送信</string>
+    <string name="text_dialog_title">テキストまたはリンクを共有</string>
+    <string name="text_dialog_hint">テキストまたは https:// リンクを入力</string>
+    <string name="action_add">追加</string>
+    <string name="action_cancel">キャンセル</string>
+
+    <string name="incoming_title">受信リクエスト</string>
+    <string name="incoming_from">%1$s が共有を求めています</string>
+    <string name="receive_accept_prompt">リクエストを承諾しますか？</string>
+    <string name="receive_declined">転送を拒否しました</string>
+    <string name="receive_cancelled_by_sender">送信者が転送をキャンセルしました</string>
+    <string name="receive_completed">受信完了</string>
+    <string name="receive_receiving_pct">受信中… %1$d%%</string>
+    <string name="action_remove_card">閉じる</string>
+    <string name="pin_label">PIN コードを確認</string>
+    <string name="action_accept">承諾</string>
+    <string name="action_decline">拒否</string>
+    <string name="transfer_sending">%1$s に送信中</string>
+    <string name="transfer_receiving">%1$s から受信中</string>
+    <string name="transfer_speed_eta">%1$s/s • 残り %2$s</string>
+    <string name="transfer_complete_title">転送が完了しました</string>
+    <string name="transfer_complete_sent">%1$s に送信しました</string>
+    <string name="transfer_complete_received">%1$s から受信しました</string>
+    <string name="transfer_checksum_verified">SHA-256 検証済み</string>
+    <string name="action_open_file">ファイルを開く</string>
+    <string name="action_done">完了</string>
+    <string name="transfer_error_title">転送に失敗しました</string>
+    <string name="action_dismiss">閉じる</string>
+    <string name="no_lan_port_error">同じ Wi-Fi LAN に接続するか QR コードをスキャンして送信してください。</string>
+
+    <plurals name="offer_item_image">
+        <item quantity="other">%1$d 枚の画像（%2$s）</item>
+    </plurals>
+    <plurals name="offer_item_video">
+        <item quantity="other">%1$d 本の動画（%2$s）</item>
+    </plurals>
+    <plurals name="offer_item_audio">
+        <item quantity="other">%1$d 件の音声ファイル（%2$s）</item>
+    </plurals>
+    <plurals name="offer_item_generic">
+        <item quantity="other">%1$d 個のファイル（%2$s）</item>
+    </plurals>
+    <plurals name="offer_item_link">
+        <item quantity="other">%1$d 件のリンク</item>
+    </plurals>
+    <plurals name="offer_item_text">
+        <item quantity="other">%1$d 件のテキスト</item>
+    </plurals>
+
+    <string name="settings_title">設定</string>
+    <string name="settings_device_name">デバイス名</string>
+    <string name="settings_theme">外観</string>
+    <string name="theme_light">ライト</string>
+    <string name="theme_dark">ダーク</string>
+    <string name="theme_system">システムに従う</string>
+    <string name="settings_visibility">公開設定</string>
+    <string name="settings_visibility_hidden">非表示</string>
+    <string name="settings_visibility_always">全員</string>
+    <string name="settings_visibility_always_desc">近くにいるすべての人</string>
+    <string name="settings_visibility_10min">全員（10 分間）</string>
+    <string name="settings_visibility_10min_desc">10 分間だけ近くの全員に公開</string>
+    <string name="settings_save_location">保存先</string>
+    <string name="settings_default_downloads">Downloads/QuickDrop（デフォルト）</string>
+    <string name="settings_change_folder">フォルダを選択</string>
+    <string name="settings_reset_folder">リセット</string>
+    <string name="settings_language">言語</string>
+    <string name="settings_language_count">%1$d 言語に対応</string>
+    <string name="language_search_hint">言語を検索…</string>
+    <string name="language_search_empty">一致する言語が見つかりません</string>
+    <string name="lang_system">システムに従う</string>
+    <string name="settings_floating_popup">フローティング確認ポップアップ</string>
+    <string name="settings_floating_popup_enabled">有効 — QuickDrop がバックグラウンドまたは終了時にステータスバーの下からスライド表示されます。</string>
+    <string name="settings_floating_popup_missing">他のアプリの上に重ねて表示を許可すると、バックグラウンドまたは終了時に確認ポップアップが表示されます。</string>
+    <string name="action_allow_overlay">有効にする</string>
+    <string name="action_overlay_enabled">有効</string>
+    <string name="action_save">保存</string>
+
+    <string name="perm_banner_title">検出に必要な権限</string>
+    <string name="perm_banner_body">近くの Quick Share デバイスを見つけるには、ローカルネットワーク、Wi-Fi、Bluetooth、通知の権限が必要です。</string>
+    <string name="overlay_banner_title">フローティング確認ポップアップを有効化</string>
+    <string name="overlay_banner_body">他のアプリの上に重ねて表示を許可すると、終了時やバックグラウンド時にステータスバーの下からリクエストが表示されます。</string>
+    <string name="perm_grant_button">許可</string>
+    <string name="perm_dialog_title">付近へのアクセスを許可</string>
+    <string name="perm_dialog_body">QuickDrop は Google Play 開発者サービスなしで 100% ローカル動作します。デバイス検出とファイル受信にローカルネットワーク、付近の Wi-Fi、Bluetooth、通知を使用します。</string>
+    <string name="perm_open_settings">設定を開く</string>
+
+    <string name="qr_title">QR コードで共有</string>
+    <string name="qr_subtitle">別の QuickDrop デバイスから Wi-Fi LAN 経由で直接接続できます。</string>
+    <string name="qr_no_wifi">ローカルペアリング用 QR コードを生成するには Wi-Fi に接続してください。</string>
+    <string name="qr_endpoint_label">%1$s • %2$s:%3$d</string>
+
+    <string name="help_title">QuickDrop について</string>
+    <string name="help_body">QuickDrop は Google Play 開発者サービスなしで Quick Share 検出と UKEY2 暗号化転送を実現します。\n\n• mDNS による Wi-Fi LAN (_FC9F5ED42C8A._tcp.)\n• Samsung、Google、Windows Quick Share 互換\n• BLE ウェイクアップと Wi-Fi Direct フォールバック\n• フォント：Google Sans Flex (OFL 1.1, ROND=100)\n• アイコン：Material Symbols Rounded</string>
+    <string name="action_close">閉じる</string>
+
+    <string name="share_sheet_title">QuickDrop で共有</string>
+    <string name="share_sheet_subtitle">近くのデバイスをタップして送信</string>
+    <string name="share_sheet_open_app">QuickDrop を開く</string>
+    <string name="shared_text_title">共有されたテキスト</string>
+    <string name="shared_link_title">共有されたリンク</string>
+</resources>

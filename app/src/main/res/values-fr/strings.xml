@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">QuickDrop</string>
+    <string name="screen_title">QuickDrop</string>
+
+    <string name="nav_receive">Recevoir</string>
+    <string name="nav_send">Envoyer</string>
+    <string name="nav_settings">Paramètres</string>
+    <string name="cd_back">Retour</string>
+    <string name="cd_help">Aide</string>
+    <string name="cd_qr_code">Afficher le code QR</string>
+    <string name="cd_device_avatar">Avatar de l’appareil</string>
+    <string name="cd_visibility_badge">Indicateur de visibilité</string>
+    <string name="cd_select_files">Sélectionner des fichiers à partager</string>
+    <string name="cd_ready_to_receive">Animation prêt à recevoir</string>
+
+    <string name="section_device_name">Nom de votre appareil lors de l’envoi/réception</string>
+    <string name="section_shared_with_you">Partagé avec vous</string>
+    <string name="section_send_nearby">Envoyer aux appareils à proximité</string>
+
+    <string name="visibility_temp_everyone">Tout le monde pendant 10 minutes</string>
+    <string name="visibility_always">Visible pour tout le monde</string>
+    <string name="visibility_hidden">Masqué pour les appareils à proximité</string>
+
+    <string name="card_choose_files_title">Sélectionner des fichiers à partager</string>
+    <string name="card_choose_files_empty">Aucun fichier sélectionné</string>
+    <string name="action_select">Sélectionner</string>
+    <string name="action_change">Modifier</string>
+    <string name="action_clear">Effacer</string>
+    <string name="nearby_searching">Recherche d’appareils à proximité…</string>
+    <string name="nearby_empty_title">Aucun appareil à proximité</string>
+    <string name="nearby_empty_hint">Assurez-vous que les deux appareils sont sur le même Wi-Fi, que le Bluetooth est activé et que Quick Share est réglé sur Tout le monde.</string>
+    <string name="nearby_ble_named_hint">Signal Bluetooth détecté depuis %1$s — réglez Quick Share sur Tout le monde sur le même Wi-Fi ou utilisez le code QR.</string>
+    <string name="nearby_ble_detected_hint">Signal d’un téléphone proche détecté (%1$d) — réglez Quick Share sur Tout le monde sur le même Wi-Fi ou utilisez le code QR.</string>
+    <string name="nearby_bluetooth_off_hint">Le Bluetooth est désactivé — activez-le pour réveiller les téléphones Android à proximité.</string>
+    <string name="action_retry">Rechercher à nouveau</string>
+    <string name="device_type_phone">Téléphone</string>
+    <string name="device_type_tablet">Tablette</string>
+    <string name="device_type_laptop">PC</string>
+    <string name="device_type_unknown">Appareil</string>
+
+    <string name="card_selected_files_title">Fichiers sélectionnés</string>
+    <string name="action_clear_files">Effacer les fichiers</string>
+    <string name="cd_expand_files">Afficher les fichiers sélectionnés</string>
+    <string name="cd_collapse_files">Masquer les fichiers sélectionnés</string>
+    <string name="send_status_connecting">Connexion…</string>
+    <string name="send_status_exchanging_keys">Vérification…</string>
+    <string name="send_status_waiting">En attente…</string>
+    <string name="send_status_pin">PIN : %1$s</string>
+    <string name="send_status_sending">Envoi…</string>
+    <string name="send_inline_progress">%1$d%% • %2$s/s</string>
+    <string name="send_tap_to_cancel">Appuyer pour annuler</string>
+
+    <plurals name="selected_items_summary">
+        <item quantity="one">%1$d élément • %2$s</item>
+        <item quantity="other">%1$d éléments • %2$s</item>
+    </plurals>
+    <plurals name="selected_items_count">
+        <item quantity="one">%1$d fichier</item>
+        <item quantity="other">%1$d fichiers</item>
+    </plurals>
+
+    <string name="ready_to_receive">Prêt à recevoir</string>
+    <string name="receiving_hidden_title">Visibilité désactivée</string>
+    <string name="receiving_hidden_hint">Appuyez sur la carte de votre appareil ci-dessus pour devenir visible</string>
+    <string name="turn_on_visibility">Activer la visibilité</string>
+
+    <string name="picker_title">Choisir quoi partager</string>
+    <string name="picker_files">Fichiers</string>
+    <string name="picker_files_desc">Choisissez un ou plusieurs fichiers, photos ou vidéos</string>
+    <string name="picker_folder">Dossier</string>
+    <string name="picker_folder_desc">Conserver toute l’arborescence des sous-dossiers</string>
+    <string name="picker_text_link">Texte ou lien</string>
+    <string name="picker_text_link_desc">Coller du texte ou une URL pour envoyer rapidement</string>
+    <string name="text_dialog_title">Partager du texte ou un lien</string>
+    <string name="text_dialog_hint">Saisissez du texte ou un lien https://</string>
+    <string name="action_add">Ajouter</string>
+    <string name="action_cancel">Annuler</string>
+
+    <string name="incoming_title">Partage entrant</string>
+    <string name="incoming_from">%1$s souhaite partager</string>
+    <string name="receive_accept_prompt">Accepter la demande ?</string>
+    <string name="receive_declined">Transfert refusé</string>
+    <string name="receive_cancelled_by_sender">L’expéditeur a annulé le transfert</string>
+    <string name="receive_completed">Reçu</string>
+    <string name="receive_receiving_pct">Réception… %1$d%%</string>
+    <string name="action_remove_card">Fermer</string>
+    <string name="pin_label">Confirmer le code PIN</string>
+    <string name="action_accept">Accepter</string>
+    <string name="action_decline">Refuser</string>
+    <string name="transfer_sending">Envoi vers %1$s</string>
+    <string name="transfer_receiving">Réception depuis %1$s</string>
+    <string name="transfer_speed_eta">%1$s/s • %2$s restant</string>
+    <string name="transfer_complete_title">Transfert terminé</string>
+    <string name="transfer_complete_sent">Envoyé à %1$s</string>
+    <string name="transfer_complete_received">Reçu de %1$s</string>
+    <string name="transfer_checksum_verified">SHA-256 vérifié</string>
+    <string name="action_open_file">Ouvrir le fichier</string>
+    <string name="action_done">Terminé</string>
+    <string name="transfer_error_title">Échec du transfert</string>
+    <string name="action_dismiss">Fermer</string>
+    <string name="no_lan_port_error">Connectez-vous au même réseau Wi-Fi LAN ou scannez le code QR pour envoyer.</string>
+
+    <plurals name="offer_item_image">
+        <item quantity="one">%1$d image (%2$s)</item>
+        <item quantity="other">%1$d images (%2$s)</item>
+    </plurals>
+    <plurals name="offer_item_video">
+        <item quantity="one">%1$d vidéo (%2$s)</item>
+        <item quantity="other">%1$d vidéos (%2$s)</item>
+    </plurals>
+    <plurals name="offer_item_audio">
+        <item quantity="one">%1$d fichier audio (%2$s)</item>
+        <item quantity="other">%1$d fichiers audio (%2$s)</item>
+    </plurals>
+    <plurals name="offer_item_generic">
+        <item quantity="one">%1$d fichier (%2$s)</item>
+        <item quantity="other">%1$d fichiers (%2$s)</item>
+    </plurals>
+    <plurals name="offer_item_link">
+        <item quantity="one">%1$d lien</item>
+        <item quantity="other">%1$d liens</item>
+    </plurals>
+    <plurals name="offer_item_text">
+        <item quantity="one">%1$d extrait de texte</item>
+        <item quantity="other">%1$d extraits de texte</item>
+    </plurals>
+
+    <string name="settings_title">Paramètres</string>
+    <string name="settings_device_name">Nom de l’appareil</string>
+    <string name="settings_theme">Apparence</string>
+    <string name="theme_light">Clair</string>
+    <string name="theme_dark">Sombre</string>
+    <string name="theme_system">Suivre le système</string>
+    <string name="settings_visibility">Visibilité</string>
+    <string name="settings_visibility_hidden">Masqué</string>
+    <string name="settings_visibility_always">Tout le monde</string>
+    <string name="settings_visibility_always_desc">Toute personne à proximité</string>
+    <string name="settings_visibility_10min">Tout le monde pendant 10 min</string>
+    <string name="settings_visibility_10min_desc">Toute personne à proximité pendant 10 minutes</string>
+    <string name="settings_save_location">Emplacement d’enregistrement</string>
+    <string name="settings_default_downloads">Downloads/QuickDrop (Par défaut)</string>
+    <string name="settings_change_folder">Choisir un dossier</string>
+    <string name="settings_reset_folder">Réinitialiser</string>
+    <string name="settings_language">Langue</string>
+    <string name="settings_language_count">%1$d langues prises en charge</string>
+    <string name="language_search_hint">Rechercher une langue…</string>
+    <string name="language_search_empty">Aucune langue correspondante</string>
+    <string name="lang_system">Suivre le système</string>
+    <string name="settings_floating_popup">Pop-up de confirmation flottant</string>
+    <string name="settings_floating_popup_enabled">Activé — glisse sous la barre d’état lorsque QuickDrop est en arrière-plan ou fermé.</string>
+    <string name="settings_floating_popup_missing">Autorisez la superposition sur d’autres applications pour afficher le pop-up en arrière-plan ou fermé.</string>
+    <string name="action_allow_overlay">Activer</string>
+    <string name="action_overlay_enabled">Activé</string>
+    <string name="action_save">Enregistrer</string>
+
+    <string name="perm_banner_title">Autorisations requises pour la découverte</string>
+    <string name="perm_banner_body">QuickDrop nécessite les autorisations réseau local, Wi-Fi, Bluetooth et notifications pour trouver les appareils Quick Share proches.</string>
+    <string name="overlay_banner_title">Activer le pop-up flottant</string>
+    <string name="overlay_banner_body">Autorisez l’affichage par-dessus d’autres applications afin que les demandes apparaissent sous la barre d’état.</string>
+    <string name="perm_grant_button">Autoriser</string>
+    <string name="perm_dialog_title">Autoriser l’accès à proximité</string>
+    <string name="perm_dialog_body">QuickDrop fonctionne 100 % localement sans Google Play Services. Il utilise le réseau local, le Wi-Fi à proximité, le Bluetooth et les notifications.</string>
+    <string name="perm_open_settings">Ouvrir les paramètres</string>
+
+    <string name="qr_title">Partager par code QR</string>
+    <string name="qr_subtitle">Permettre à un autre appareil QuickDrop de se connecter directement en Wi-Fi LAN.</string>
+    <string name="qr_no_wifi">Connectez-vous au Wi-Fi pour générer un code QR local.</string>
+    <string name="qr_endpoint_label">%1$s • %2$s:%3$d</string>
+
+    <string name="help_title">À propos de QuickDrop</string>
+    <string name="help_body">QuickDrop implémente Quick Share et le chiffrement UKEY2 sans Google Play Services.\n\n• Wi-Fi LAN (_FC9F5ED42C8A._tcp.) avec mDNS\n• Compatibilité Samsung, Google et Windows Quick Share\n• Réveil BLE et secours Wi-Fi Direct\n• Police : Google Sans Flex (OFL 1.1, ROND=100)\n• Icônes : Material Symbols Rounded.</string>
+    <string name="action_close">Fermer</string>
+
+    <string name="share_sheet_title">Partager via QuickDrop</string>
+    <string name="share_sheet_subtitle">Appuyez sur un appareil proche pour envoyer</string>
+    <string name="share_sheet_open_app">Ouvrir QuickDrop</string>
+    <string name="shared_text_title">Texte partagé</string>
+    <string name="shared_link_title">Lien partagé</string>
+</resources>

@@ -8,7 +8,8 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import com.quickdrop.protocol.AppLanguage
+import com.quickdrop.protocol.SupportedLanguages
+import com.quickdrop.protocol.ThemeMode
 import com.quickdrop.protocol.VisibilityMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -17,17 +18,16 @@ private val Context.quickDropDataStore: DataStore<Preferences> by preferencesDat
 
 data class UserSettings(
     val deviceName: String,
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val visibilityMode: VisibilityMode,
     val temporaryVisibleUntilEpochMs: Long,
     val saveTreeUri: String?,
     val saveFolderLabel: String?,
-    val language: AppLanguage,
-    val signedInEmail: String? = null,
+    val languageTag: String = SupportedLanguages.SYSTEM_TAG,
 ) {
     val isCurrentlyVisible: Boolean
         get() = when (visibilityMode) {
             VisibilityMode.ALWAYS -> true
-            VisibilityMode.YOUR_DEVICES -> !signedInEmail.isNullOrBlank()
             VisibilityMode.HIDDEN -> false
             VisibilityMode.EVERYONE_10_MIN ->
                 temporaryVisibleUntilEpochMs == 0L || System.currentTimeMillis() < temporaryVisibleUntilEpochMs
@@ -36,32 +36,39 @@ data class UserSettings(
 
 class QuickDropPreferences(private val context: Context) {
     private val keyDeviceName = stringPreferencesKey("device_name")
+    private val keyThemeMode = stringPreferencesKey("theme_mode")
     private val keyVisibility = stringPreferencesKey("visibility_mode")
     private val keyVisibleUntil = longPreferencesKey("visible_until_ms")
     private val keySaveTreeUri = stringPreferencesKey("save_tree_uri")
     private val keySaveFolderLabel = stringPreferencesKey("save_folder_label")
     private val keyLanguage = stringPreferencesKey("app_language")
-    private val keySignedInEmail = stringPreferencesKey("signed_in_email")
 
     val settingsFlow: Flow<UserSettings> = context.quickDropDataStore.data.map { prefs ->
         val defaultName = defaultDeviceName()
+        val theme = prefs[keyThemeMode]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
+            ?: ThemeMode.SYSTEM
         val vis = prefs[keyVisibility]?.let { runCatching { VisibilityMode.valueOf(it) }.getOrNull() }
             ?: VisibilityMode.EVERYONE_10_MIN
-        val lang = AppLanguage.fromTag(prefs[keyLanguage].orEmpty())
+        val rawLang = prefs[keyLanguage].orEmpty().trim()
+        val langTag = if (rawLang.isEmpty()) SupportedLanguages.SYSTEM_TAG else rawLang
         UserSettings(
             deviceName = prefs[keyDeviceName]?.takeIf { it.isNotBlank() } ?: defaultName,
+            themeMode = theme,
             visibilityMode = vis,
             temporaryVisibleUntilEpochMs = prefs[keyVisibleUntil] ?: 0L,
             saveTreeUri = prefs[keySaveTreeUri],
             saveFolderLabel = prefs[keySaveFolderLabel],
-            language = lang,
-            signedInEmail = prefs[keySignedInEmail]?.takeIf { it.isNotBlank() },
+            languageTag = langTag,
         )
     }
 
     suspend fun setDeviceName(name: String) {
         val cleaned = name.trim().take(64).ifEmpty { defaultDeviceName() }
         context.quickDropDataStore.edit { it[keyDeviceName] = cleaned }
+    }
+
+    suspend fun setThemeMode(mode: ThemeMode) {
+        context.quickDropDataStore.edit { it[keyThemeMode] = mode.name }
     }
 
     suspend fun setVisibilityMode(mode: VisibilityMode) {
@@ -87,23 +94,8 @@ class QuickDropPreferences(private val context: Context) {
         }
     }
 
-    suspend fun setLanguage(language: AppLanguage) {
-        context.quickDropDataStore.edit { it[keyLanguage] = language.tag }
-    }
-
-    suspend fun setSignedInEmail(email: String?) {
-        val cleaned = email?.trim()?.takeIf { it.isNotBlank() }
-        context.quickDropDataStore.edit { prefs ->
-            if (cleaned == null) {
-                prefs.remove(keySignedInEmail)
-                if (prefs[keyVisibility] == VisibilityMode.YOUR_DEVICES.name) {
-                    prefs[keyVisibility] = VisibilityMode.EVERYONE_10_MIN.name
-                    prefs[keyVisibleUntil] = System.currentTimeMillis() + TEN_MINUTES_MS
-                }
-            } else {
-                prefs[keySignedInEmail] = cleaned
-            }
-        }
+    suspend fun setLanguageTag(languageTag: String) {
+        context.quickDropDataStore.edit { it[keyLanguage] = languageTag.trim() }
     }
 
     companion object {

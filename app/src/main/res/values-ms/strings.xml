@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">QuickDrop</string>
+    <string name="screen_title">QuickDrop</string>
+
+    <!-- Navigation & Top Bar -->
+    <string name="nav_receive">Terima</string>
+    <string name="nav_send">Hantar</string>
+    <string name="nav_settings">Tetapan</string>
+    <string name="cd_back">Kembali</string>
+    <string name="cd_help">Bantuan</string>
+    <string name="cd_qr_code">Papar kod QR</string>
+    <string name="cd_device_avatar">Avatar peranti</string>
+    <string name="cd_visibility_badge">Penunjuk keterlihatan</string>
+    <string name="cd_select_files">Pilih fail untuk dikongsi</string>
+    <string name="cd_ready_to_receive">Animasi sedia menerima</string>
+
+    <!-- Common sections -->
+    <string name="section_device_name">Nama peranti anda semasa menghantar/menerima</string>
+    <string name="section_shared_with_you">Dikongsi dengan anda</string>
+    <string name="section_send_nearby">Hantar ke peranti berdekatan</string>
+
+    <!-- Visibility -->
+    <string name="visibility_temp_everyone">Semua orang selama 10 minit</string>
+    <string name="visibility_always">Kelihatan kepada semua orang</string>
+    <string name="visibility_hidden">Tersembunyi daripada peranti berdekatan</string>
+
+    <!-- Send Screen -->
+    <string name="card_choose_files_title">Pilih fail untuk dikongsi</string>
+    <string name="card_choose_files_empty">Tiada fail dipilih</string>
+    <string name="action_select">Pilih</string>
+    <string name="action_change">Tukar</string>
+    <string name="action_clear">Kosongkan</string>
+    <string name="nearby_searching">Mencari peranti berdekatan…</string>
+    <string name="nearby_empty_title">Tiada peranti berdekatan ditemui</string>
+    <string name="nearby_empty_hint">Pastikan kedua-dua peranti menggunakan rangkaian Wi-Fi yang sama, Bluetooth dihidupkan dan Quick Share ditetapkan kepada Semua orang.</string>
+    <string name="nearby_ble_named_hint">Isyarat Bluetooth dikesan daripada %1$s — tetapkan Quick Share kepada Semua orang pada Wi-Fi yang sama atau guna kod QR.</string>
+    <string name="nearby_ble_detected_hint">Isyarat telefon berdekatan dikesan (%1$d) — tetapkan Quick Share kepada Semua orang pada Wi-Fi yang sama atau guna kod QR.</string>
+    <string name="nearby_bluetooth_off_hint">Bluetooth dimatikan — hidupkan untuk membantu mengesan telefon Android berdekatan.</string>
+    <string name="action_retry">Imbas semula</string>
+    <string name="device_type_phone">Telefon</string>
+    <string name="device_type_tablet">Tablet</string>
+    <string name="device_type_laptop">PC</string>
+    <string name="device_type_unknown">Peranti</string>
+
+    <string name="card_selected_files_title">Fail yang dipilih</string>
+    <string name="action_clear_files">Kosongkan fail</string>
+    <string name="cd_expand_files">Papar fail yang dipilih</string>
+    <string name="cd_collapse_files">Sembunyikan fail yang dipilih</string>
+    <string name="send_status_connecting">Menyambung…</string>
+    <string name="send_status_exchanging_keys">Menjalin sambungan selamat…</string>
+    <string name="send_status_waiting">Menunggu…</string>
+    <string name="send_status_pin">PIN: %1$s</string>
+    <string name="send_status_sending">Menghantar…</string>
+    <string name="send_inline_progress">%1$d%% • %2$s/s</string>
+    <string name="send_tap_to_cancel">Ketik untuk batal</string>
+
+    <plurals name="selected_items_summary">
+        <item quantity="other">%1$d item • %2$s</item>
+    </plurals>
+    <plurals name="selected_items_count">
+        <item quantity="other">%1$d fail</item>
+    </plurals>
+
+    <!-- Receive Screen -->
+    <string name="ready_to_receive">Sedia menerima</string>
+    <string name="receiving_hidden_title">Keterlihatan dimatikan</string>
+    <string name="receiving_hidden_hint">Ketik kad peranti anda di atas supaya kelihatan</string>
+    <string name="turn_on_visibility">Hidupkan keterlihatan</string>
+
+    <!-- Picker Sheet -->
+    <string name="picker_title">Pilih perkara untuk dikongsi</string>
+    <string name="picker_files">Fail</string>
+    <string name="picker_files_desc">Pilih satu atau lebih fail, foto atau video</string>
+    <string name="picker_folder">Folder</string>
+    <string name="picker_folder_desc">Kekalkan keseluruhan struktur folder bersarang</string>
+    <string name="picker_text_link">Teks atau pautan</string>
+    <string name="picker_text_link_desc">Tampal teks atau URL untuk dihantar cepat</string>
+    <string name="text_dialog_title">Kongsi teks atau pautan</string>
+    <string name="text_dialog_hint">Masukkan teks atau pautan https://</string>
+    <string name="action_add">Tambah</string>
+    <string name="action_cancel">Batal</string>
+
+    <!-- Incoming / Transfer / Completed -->
+    <string name="incoming_title">Perkongsian masuk</string>
+    <string name="incoming_from">%1$s ingin berkongsi</string>
+    <string name="receive_accept_prompt">Terima permintaan?</string>
+    <string name="receive_declined">Pemindahan ditolak</string>
+    <string name="receive_cancelled_by_sender">Penghantar telah membatalkan pemindahan</string>
+    <string name="receive_completed">Diterima</string>
+    <string name="receive_receiving_pct">Menerima… %1$d%%</string>
+    <string name="action_remove_card">Tutup</string>
+    <string name="pin_label">Sahkan kod PIN</string>
+    <string name="action_accept">Terima</string>
+    <string name="action_decline">Tolak</string>
+    <string name="transfer_sending">Menghantar ke %1$s</string>
+    <string name="transfer_receiving">Menerima daripada %1$s</string>
+    <string name="transfer_speed_eta">%1$s/s • berbaki %2$s</string>
+    <string name="transfer_complete_title">Pemindahan selesai</string>
+    <string name="transfer_complete_sent">Dihantar ke %1$s</string>
+    <string name="transfer_complete_received">Diterima daripada %1$s</string>
+    <string name="transfer_checksum_verified">SHA-256 disahkan</string>
+    <string name="action_open_file">Buka fail</string>
+    <string name="action_done">Selesai</string>
+    <string name="transfer_error_title">Pemindahan gagal</string>
+    <string name="action_dismiss">Tutup</string>
+    <string name="no_lan_port_error">Sambung ke Wi-Fi LAN yang sama atau imbas kod QR untuk menghantar.</string>
+
+    <plurals name="offer_item_image">
+        <item quantity="other">%1$d imej (%2$s)</item>
+    </plurals>
+    <plurals name="offer_item_video">
+        <item quantity="other">%1$d video (%2$s)</item>
+    </plurals>
+    <plurals name="offer_item_audio">
+        <item quantity="other">%1$d fail audio (%2$s)</item>
+    </plurals>
+    <plurals name="offer_item_generic">
+        <item quantity="other">%1$d fail (%2$s)</item>
+    </plurals>
+    <plurals name="offer_item_link">
+        <item quantity="other">%1$d pautan</item>
+    </plurals>
+    <plurals name="offer_item_text">
+        <item quantity="other">%1$d petikan teks</item>
+    </plurals>
+
+    <!-- Settings -->
+    <string name="settings_title">Tetapan</string>
+    <string name="settings_device_name">Nama peranti</string>
+    <string name="settings_theme">Penampilan</string>
+    <string name="theme_light">Cerah</string>
+    <string name="theme_dark">Gelap</string>
+    <string name="theme_system">Ikut sistem</string>
+    <string name="settings_visibility">Keterlihatan</string>
+    <string name="settings_visibility_hidden">Tersembunyi</string>
+    <string name="settings_visibility_always">Semua orang</string>
+    <string name="settings_visibility_always_desc">Sesiapa sahaja berdekatan</string>
+    <string name="settings_visibility_10min">Semua orang selama 10 minit</string>
+    <string name="settings_visibility_10min_desc">Sesiapa sahaja berdekatan selama 10 minit</string>
+    <string name="settings_save_location">Lokasi simpanan</string>
+    <string name="settings_default_downloads">Downloads/QuickDrop (Lalai)</string>
+    <string name="settings_change_folder">Pilih folder</string>
+    <string name="settings_reset_folder">Set semula</string>
+    <string name="settings_language">Bahasa</string>
+    <string name="settings_language_count">%1$d bahasa disokong</string>
+    <string name="language_search_hint">Cari bahasa…</string>
+    <string name="language_search_empty">Tiada bahasa yang sepadan ditemui</string>
+    <string name="lang_system">Ikut sistem</string>
+    <string name="settings_floating_popup">Pop timbul pengesahan terapung</string>
+    <string name="settings_floating_popup_enabled">Didayakan — meluncur di bawah bar status apabila QuickDrop di latar belakang atau ditutup.</string>
+    <string name="settings_floating_popup_missing">Benarkan paparan di atas aplikasi lain untuk memaparkan pop timbul pengesahan apabila QuickDrop di latar belakang atau ditutup.</string>
+    <string name="action_allow_overlay">Dayakan</string>
+    <string name="action_overlay_enabled">Didayakan</string>
+    <string name="action_save">Simpan</string>
+
+    <!-- Permissions -->
+    <string name="perm_banner_title">Kebenaran diperlukan untuk penemuan</string>
+    <string name="perm_banner_body">QuickDrop memerlukan kebenaran rangkaian tempatan, Wi-Fi, Bluetooth dan pemberitahuan untuk mencari peranti Quick Share berdekatan.</string>
+    <string name="overlay_banner_title">Dayakan pop timbul pengesahan terapung</string>
+    <string name="overlay_banner_body">Benarkan paparan di atas aplikasi lain supaya permintaan masuk meluncur di bawah bar status apabila QuickDrop ditutup atau di latar belakang.</string>
+    <string name="perm_grant_button">Benarkan</string>
+    <string name="perm_dialog_title">Benarkan akses berdekatan</string>
+    <string name="perm_dialog_body">QuickDrop berfungsi 100% secara tempatan tanpa Google Play Services. Ia menggunakan Rangkaian Tempatan, Wi-Fi berdekatan, Bluetooth dan Pemberitahuan untuk mencari peranti dan menerima fail.</string>
+    <string name="perm_open_settings">Buka tetapan</string>
+
+    <!-- QR Sheet -->
+    <string name="qr_title">Kongsi melalui kod QR</string>
+    <string name="qr_subtitle">Benarkan peranti QuickDrop lain menyambung terus melalui Wi-Fi LAN.</string>
+    <string name="qr_no_wifi">Sambung ke Wi-Fi untuk menjana kod QR tempatan.</string>
+    <string name="qr_endpoint_label">%1$s • %2$s:%3$d</string>
+
+    <!-- Help Dialog -->
+    <string name="help_title">Perihal QuickDrop</string>
+    <string name="help_body">QuickDrop melaksanakan penemuan Quick Share dan pemindahan disulitkan UKEY2 tanpa Google Play Services.\n\n• Wi-Fi LAN (_FC9F5ED42C8A._tcp.) dengan mDNS\n• Keserasian Samsung, Google dan Windows Quick Share\n• Pemicu BLE dan sandaran Wi-Fi Direct\n• Fon: Google Sans Flex (OFL 1.1, ROND=100)\n• Ikon: Material Symbols Rounded.</string>
+    <string name="action_close">Tutup</string>
+
+    <!-- Share Sheet -->
+    <string name="share_sheet_title">Kongsi dengan QuickDrop</string>
+    <string name="share_sheet_subtitle">Ketik peranti berdekatan untuk menghantar</string>
+    <string name="share_sheet_open_app">Buka QuickDrop</string>
+    <string name="shared_text_title">Teks dikongsi</string>
+    <string name="shared_link_title">Pautan dikongsi</string>
+</resources>

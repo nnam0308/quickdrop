@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">QuickDrop</string>
+    <string name="screen_title">QuickDrop</string>
+
+    <!-- Navigation & Top Bar -->
+    <string name="nav_receive">पाएँ</string>
+    <string name="nav_send">भेजें</string>
+    <string name="nav_settings">सेटिंग्स</string>
+    <string name="cd_back">वापस</string>
+    <string name="cd_help">सहायता</string>
+    <string name="cd_qr_code">QR कोड दिखाएँ</string>
+    <string name="cd_device_avatar">डिवाइस अवतार</string>
+    <string name="cd_visibility_badge">दृश्यता संकेतक</string>
+    <string name="cd_select_files">साझा करने के लिए फ़ाइलें चुनें</string>
+    <string name="cd_ready_to_receive">प्राप्त करने के लिए तैयार एनीमेशन</string>
+
+    <!-- Common sections -->
+    <string name="section_device_name">भेजते/पाते समय आपके डिवाइस का नाम</string>
+    <string name="section_shared_with_you">आपके साथ साझा किया गया</string>
+    <string name="section_send_nearby">आस-पास के डिवाइस पर भेजें</string>
+
+    <!-- Visibility -->
+    <string name="visibility_temp_everyone">10 मिनट के लिए सभी को</string>
+    <string name="visibility_always">सभी को दिखाई दे</string>
+    <string name="visibility_hidden">आस-पास के डिवाइस से छिपा हुआ</string>
+
+    <!-- Send Screen -->
+    <string name="card_choose_files_title">साझा करने के लिए फ़ाइलें चुनें</string>
+    <string name="card_choose_files_empty">कोई फ़ाइल नहीं चुनी गई</string>
+    <string name="action_select">चुनें</string>
+    <string name="action_change">बदलें</string>
+    <string name="action_clear">साफ़ करें</string>
+    <string name="nearby_searching">आस-पास के डिवाइस खोजे जा रहे हैं…</string>
+    <string name="nearby_empty_title">आस-पास कोई डिवाइस नहीं मिला</string>
+    <string name="nearby_empty_hint">सुनिश्चित करें कि दोनों डिवाइस एक ही Wi-Fi नेटवर्क पर हैं, Bluetooth चालू है और Quick Share सभी पर सेट है।</string>
+    <string name="nearby_ble_named_hint">%1$s से Bluetooth सिग्नल मिला — एक ही Wi-Fi पर Quick Share को सभी पर सेट करें या QR कोड उपयोग करें।</string>
+    <string name="nearby_ble_detected_hint">आस-पास फ़ोन सिग्नल मिला (%1$d) — एक ही Wi-Fi पर Quick Share को सभी पर सेट करें या QR कोड उपयोग करें।</string>
+    <string name="nearby_bluetooth_off_hint">Bluetooth बंद है — आस-पास के Android फ़ोन खोजने में मदद के लिए इसे चालू करें।</string>
+    <string name="action_retry">फिर से स्कैन करें</string>
+    <string name="device_type_phone">फ़ोन</string>
+    <string name="device_type_tablet">टैबलेट</string>
+    <string name="device_type_laptop">PC</string>
+    <string name="device_type_unknown">डिवाइस</string>
+
+    <string name="card_selected_files_title">चुनी गई फ़ाइलें</string>
+    <string name="action_clear_files">फ़ाइलें हटाएँ</string>
+    <string name="cd_expand_files">चुनी गई फ़ाइलें दिखाएँ</string>
+    <string name="cd_collapse_files">चुनी गई फ़ाइलें छिपाएँ</string>
+    <string name="send_status_connecting">कनेक्ट हो रहा है…</string>
+    <string name="send_status_exchanging_keys">सुरक्षित कनेक्शन बन रहा है…</string>
+    <string name="send_status_waiting">प्रतीक्षा कर रहा है…</string>
+    <string name="send_status_pin">PIN: %1$s</string>
+    <string name="send_status_sending">भेजा जा रहा है…</string>
+    <string name="send_inline_progress">%1$d%% • %2$s/से</string>
+    <string name="send_tap_to_cancel">रद्द करने के लिए टैप करें</string>
+
+    <plurals name="selected_items_summary">
+        <item quantity="one">%1$d आइटम • %2$s</item>
+        <item quantity="other">%1$d आइटम • %2$s</item>
+    </plurals>
+    <plurals name="selected_items_count">
+        <item quantity="one">%1$d फ़ाइल</item>
+        <item quantity="other">%1$d फ़ाइलें</item>
+    </plurals>
+
+    <!-- Receive Screen -->
+    <string name="ready_to_receive">प्राप्त करने के लिए तैयार</string>
+    <string name="receiving_hidden_title">दृश्यता बंद है</string>
+    <string name="receiving_hidden_hint">दिखने के लिए ऊपर अपने डिवाइस कार्ड पर टैप करें</string>
+    <string name="turn_on_visibility">दृश्यता चालू करें</string>
+
+    <!-- Picker Sheet -->
+    <string name="picker_title">चुनें कि क्या साझा करना है</string>
+    <string name="picker_files">फ़ाइलें</string>
+    <string name="picker_files_desc">एक या अधिक फ़ाइलें, फ़ोटो या वीडियो चुनें</string>
+    <string name="picker_folder">फ़ोल्डर</string>
+    <string name="picker_folder_desc">पूरी नेस्टेड फ़ोल्डर संरचना सुरक्षित रखें</string>
+    <string name="picker_text_link">टेक्स्ट या लिंक</string>
+    <string name="picker_text_link_desc">तुरंत भेजने के लिए टेक्स्ट या URL पेस्ट करें</string>
+    <string name="text_dialog_title">टेक्स्ट या लिंक साझा करें</string>
+    <string name="text_dialog_hint">टेक्स्ट या https:// लिंक दर्ज करें</string>
+    <string name="action_add">जोड़ें</string>
+    <string name="action_cancel">रद्द करें</string>
+
+    <!-- Incoming / Transfer / Completed -->
+    <string name="incoming_title">आने वाला साझाकरण</string>
+    <string name="incoming_from">%1$s साझा करना चाहता है</string>
+    <string name="receive_accept_prompt">अनुरोध स्वीकार करें?</string>
+    <string name="receive_declined">ट्रांसफ़र अस्वीकार किया गया</string>
+    <string name="receive_cancelled_by_sender">प्रेषक ने ट्रांसफ़र रद्द कर दिया</string>
+    <string name="receive_completed">प्राप्त हुआ</string>
+    <string name="receive_receiving_pct">प्राप्त हो रहा है… %1$d%%</string>
+    <string name="action_remove_card">बंद करें</string>
+    <string name="pin_label">PIN कोड की पुष्टि करें</string>
+    <string name="action_accept">स्वीकार करें</string>
+    <string name="action_decline">अस्वीकार करें</string>
+    <string name="transfer_sending">%1$s को भेजा जा रहा है</string>
+    <string name="transfer_receiving">%1$s से प्राप्त हो रहा है</string>
+    <string name="transfer_speed_eta">%1$s/से • %2$s शेष</string>
+    <string name="transfer_complete_title">ट्रांसफ़र पूरा हुआ</string>
+    <string name="transfer_complete_sent">%1$s को भेजा गया</string>
+    <string name="transfer_complete_received">%1$s से प्राप्त हुआ</string>
+    <string name="transfer_checksum_verified">SHA-256 सत्यापित</string>
+    <string name="action_open_file">फ़ाइल खोलें</string>
+    <string name="action_done">हो गया</string>
+    <string name="transfer_error_title">ट्रांसफ़र विफल</string>
+    <string name="action_dismiss">बंद करें</string>
+    <string name="no_lan_port_error">भेजने के लिए एक ही Wi-Fi LAN से जुड़ें या QR कोड स्कैन करें।</string>
+
+    <plurals name="offer_item_image">
+        <item quantity="one">%1$d छवि (%2$s)</item>
+        <item quantity="other">%1$d छवियाँ (%2$s)</item>
+    </plurals>
+    <plurals name="offer_item_video">
+        <item quantity="one">%1$d वीडियो (%2$s)</item>
+        <item quantity="other">%1$d वीडियो (%2$s)</item>
+    </plurals>
+    <plurals name="offer_item_audio">
+        <item quantity="one">%1$d ऑडियो फ़ाइल (%2$s)</item>
+        <item quantity="other">%1$d ऑडियो फ़ाइलें (%2$s)</item>
+    </plurals>
+    <plurals name="offer_item_generic">
+        <item quantity="one">%1$d फ़ाइल (%2$s)</item>
+        <item quantity="other">%1$d फ़ाइलें (%2$s)</item>
+    </plurals>
+    <plurals name="offer_item_link">
+        <item quantity="one">%1$d लिंक</item>
+        <item quantity="other">%1$d लिंक</item>
+    </plurals>
+    <plurals name="offer_item_text">
+        <item quantity="one">%1$d टेक्स्ट अंश</item>
+        <item quantity="other">%1$d टेक्स्ट अंश</item>
+    </plurals>
+
+    <!-- Settings -->
+    <string name="settings_title">सेटिंग्स</string>
+    <string name="settings_device_name">डिवाइस का नाम</string>
+    <string name="settings_theme">रूप-रंग</string>
+    <string name="theme_light">लाइट</string>
+    <string name="theme_dark">डार्क</string>
+    <string name="theme_system">सिस्टम के अनुसार</string>
+    <string name="settings_visibility">दृश्यता</string>
+    <string name="settings_visibility_hidden">छिपा हुआ</string>
+    <string name="settings_visibility_always">सभी लोग</string>
+    <string name="settings_visibility_always_desc">आस-पास कोई भी</string>
+    <string name="settings_visibility_10min">10 मिनट के लिए सभी लोग</string>
+    <string name="settings_visibility_10min_desc">10 मिनट के लिए आस-पास कोई भी</string>
+    <string name="settings_save_location">सहेजने का स्थान</string>
+    <string name="settings_default_downloads">Downloads/QuickDrop (डिफ़ॉल्ट)</string>
+    <string name="settings_change_folder">फ़ोल्डर चुनें</string>
+    <string name="settings_reset_folder">रीसेट करें</string>
+    <string name="settings_language">भाषा</string>
+    <string name="settings_language_count">%1$d भाषाएँ समर्थित</string>
+    <string name="language_search_hint">भाषा खोजें…</string>
+    <string name="language_search_empty">कोई मिलती-जुलती भाषा नहीं मिली</string>
+    <string name="lang_system">सिस्टम के अनुसार</string>
+    <string name="settings_floating_popup">फ़्लोटिंग पुष्टि पॉप-अप</string>
+    <string name="settings_floating_popup_enabled">चालू — QuickDrop बैकग्राउंड में या बंद होने पर स्टेटस बार के नीचे आता है।</string>
+    <string name="settings_floating_popup_missing">QuickDrop बैकग्राउंड में या बंद होने पर पुष्टि पॉप-अप दिखाने के लिए अन्य ऐप्स के ऊपर दिखाने की अनुमति दें।</string>
+    <string name="action_allow_overlay">चालू करें</string>
+    <string name="action_overlay_enabled">चालू</string>
+    <string name="action_save">सहेजें</string>
+
+    <!-- Permissions -->
+    <string name="perm_banner_title">खोज के लिए अनुमतियाँ आवश्यक हैं</string>
+    <string name="perm_banner_body">आस-पास के Quick Share डिवाइस खोजने के लिए QuickDrop को स्थानीय नेटवर्क, Wi-Fi, Bluetooth और सूचना अनुमतियों की आवश्यकता है।</string>
+    <string name="overlay_banner_title">फ़्लोटिंग पुष्टि पॉप-अप चालू करें</string>
+    <string name="overlay_banner_body">अन्य ऐप्स के ऊपर दिखाने की अनुमति दें ताकि QuickDrop बंद या बैकग्राउंड में होने पर अनुरोध स्टेटस बार के नीचे दिखें।</string>
+    <string name="perm_grant_button">अनुमति दें</string>
+    <string name="perm_dialog_title">आस-पास की पहुँच की अनुमति दें</string>
+    <string name="perm_dialog_body">QuickDrop बिना Google Play Services के 100% स्थानीय रूप से काम करता है। यह डिवाइस खोजने और फ़ाइलें स्वीकार करने के लिए स्थानीय नेटवर्क, Wi-Fi, Bluetooth और सूचनाओं का उपयोग करता है।</string>
+    <string name="perm_open_settings">सेटिंग्स खोलें</string>
+
+    <!-- QR Sheet -->
+    <string name="qr_title">QR कोड से साझा करें</string>
+    <string name="qr_subtitle">दूसरे QuickDrop डिवाइस को Wi-Fi LAN पर सीधे कनेक्ट करने दें।</string>
+    <string name="qr_no_wifi">स्थानीय QR कोड बनाने के लिए Wi-Fi से कनेक्ट करें।</string>
+    <string name="qr_endpoint_label">%1$s • %2$s:%3$d</string>
+
+    <!-- Help Dialog -->
+    <string name="help_title">QuickDrop के बारे में</string>
+    <string name="help_body">QuickDrop बिना Google Play Services के Quick Share खोज और UKEY2-एन्क्रिप्टेड ट्रांसफ़र लागू करता है।\n\n• mDNS के साथ Wi-Fi LAN (_FC9F5ED42C8A._tcp.)\n• Samsung, Google और Windows Quick Share संगतता\n• BLE वेक-अप और Wi-Fi Direct विकल्प\n• फ़ॉन्ट: Google Sans Flex (OFL 1.1, ROND=100)\n• आइकन: Material Symbols Rounded.</string>
+    <string name="action_close">बंद करें</string>
+
+    <!-- Share Sheet -->
+    <string name="share_sheet_title">QuickDrop से साझा करें</string>
+    <string name="share_sheet_subtitle">भेजने के लिए आस-पास के डिवाइस पर टैप करें</string>
+    <string name="share_sheet_open_app">QuickDrop खोलें</string>
+    <string name="shared_text_title">साझा किया गया टेक्स्ट</string>
+    <string name="shared_link_title">साझा किया गया लिंक</string>
+</resources>

@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">QuickDrop</string>
+    <string name="screen_title">QuickDrop</string>
+
+    <!-- Navigation & Top Bar -->
+    <string name="nav_receive">รับ</string>
+    <string name="nav_send">ส่ง</string>
+    <string name="nav_settings">การตั้งค่า</string>
+    <string name="cd_back">ย้อนกลับ</string>
+    <string name="cd_help">ช่วยเหลือ</string>
+    <string name="cd_qr_code">แสดงคิวอาร์โค้ด</string>
+    <string name="cd_device_avatar">รูปประจำตัวอุปกรณ์</string>
+    <string name="cd_visibility_badge">ตัวบ่งชี้การมองเห็น</string>
+    <string name="cd_select_files">เลือกไฟล์ที่ต้องการแชร์</string>
+    <string name="cd_ready_to_receive">ภาพเคลื่อนไหวพร้อมรับไฟล์</string>
+
+    <!-- Common sections -->
+    <string name="section_device_name">ชื่ออุปกรณ์ของคุณเมื่อส่ง/รับ</string>
+    <string name="section_shared_with_you">แชร์กับคุณ</string>
+    <string name="section_send_nearby">ส่งไปยังอุปกรณ์ใกล้เคียง</string>
+
+    <!-- Visibility -->
+    <string name="visibility_temp_everyone">ทุกคนเป็นเวลา 10 นาที</string>
+    <string name="visibility_always">แสดงต่อทุกคน</string>
+    <string name="visibility_hidden">ซ่อนจากอุปกรณ์ใกล้เคียง</string>
+
+    <!-- Send Screen -->
+    <string name="card_choose_files_title">เลือกไฟล์ที่ต้องการแชร์</string>
+    <string name="card_choose_files_empty">ยังไม่ได้เลือกไฟล์</string>
+    <string name="action_select">เลือก</string>
+    <string name="action_change">เปลี่ยน</string>
+    <string name="action_clear">ล้าง</string>
+    <string name="nearby_searching">กำลังค้นหาอุปกรณ์ใกล้เคียง…</string>
+    <string name="nearby_empty_title">ไม่พบอุปกรณ์ใกล้เคียง</string>
+    <string name="nearby_empty_hint">ตรวจสอบให้แน่ใจว่าอุปกรณ์ทั้งสองเชื่อมต่อ Wi-Fi เดียวกัน เปิด Bluetooth และตั้งค่า Quick Share เป็นทุกคน</string>
+    <string name="nearby_ble_named_hint">ตรวจพบสัญญาณ Bluetooth จาก %1$s — ตั้งค่า Quick Share เป็นทุกคนบน Wi-Fi เดียวกัน หรือใช้คิวอาร์โค้ด</string>
+    <string name="nearby_ble_detected_hint">ตรวจพบสัญญาณโทรศัพท์ใกล้เคียง (%1$d) — ตั้งค่า Quick Share เป็นทุกคนบน Wi-Fi เดียวกัน หรือใช้คิวอาร์โค้ด</string>
+    <string name="nearby_bluetooth_off_hint">Bluetooth ปิดอยู่ — เปิด Bluetooth เพื่อช่วยปลุกโทรศัพท์ Android ที่อยู่ใกล้เคียง</string>
+    <string name="action_retry">สแกนอีกครั้ง</string>
+    <string name="device_type_phone">โทรศัพท์</string>
+    <string name="device_type_tablet">แท็บเล็ต</string>
+    <string name="device_type_laptop">คอมพิวเตอร์</string>
+    <string name="device_type_unknown">อุปกรณ์</string>
+
+    <string name="card_selected_files_title">ไฟล์ที่เลือก</string>
+    <string name="action_clear_files">ล้างไฟล์</string>
+    <string name="cd_expand_files">แสดงไฟล์ที่เลือก</string>
+    <string name="cd_collapse_files">ซ่อนไฟล์ที่เลือก</string>
+    <string name="send_status_connecting">กำลังเชื่อมต่อ…</string>
+    <string name="send_status_exchanging_keys">กำลังยืนยัน…</string>
+    <string name="send_status_waiting">กำลังรอ…</string>
+    <string name="send_status_pin">PIN: %1$s</string>
+    <string name="send_status_sending">กำลังส่ง…</string>
+    <string name="send_inline_progress">%1$d%% • %2$s/s</string>
+    <string name="send_tap_to_cancel">แตะเพื่อยกเลิก</string>
+
+    <plurals name="selected_items_summary">
+        <item quantity="other">%1$d รายการ • %2$s</item>
+    </plurals>
+    <plurals name="selected_items_count">
+        <item quantity="other">%1$d ไฟล์</item>
+    </plurals>
+
+    <!-- Receive Screen -->
+    <string name="ready_to_receive">พร้อมรับไฟล์</string>
+    <string name="receiving_hidden_title">ปิดการมองเห็นอยู่</string>
+    <string name="receiving_hidden_hint">แตะการ์ดอุปกรณ์ด้านบนเพื่อเปิดการมองเห็น</string>
+    <string name="turn_on_visibility">เปิดการมองเห็น</string>
+
+    <!-- Picker Sheet -->
+    <string name="picker_title">เลือกสิ่งที่ต้องการแชร์</string>
+    <string name="picker_files">ไฟล์</string>
+    <string name="picker_files_desc">เลือกไฟล์ รูปภาพ หรือวิดีโออย่างน้อยหนึ่งรายการ</string>
+    <string name="picker_folder">โฟลเดอร์</string>
+    <string name="picker_folder_desc">คงโครงสร้างโฟลเดอร์ย่อยทั้งหมด</string>
+    <string name="picker_text_link">ข้อความหรือลิงก์</string>
+    <string name="picker_text_link_desc">วางข้อความหรือ URL เพื่อส่งอย่างรวดเร็ว</string>
+    <string name="text_dialog_title">แชร์ข้อความหรือลิงก์</string>
+    <string name="text_dialog_hint">ป้อนข้อความหรือลิงก์ https://</string>
+    <string name="action_add">เพิ่ม</string>
+    <string name="action_cancel">ยกเลิก</string>
+
+    <!-- Incoming / Transfer / Completed -->
+    <string name="incoming_title">รายการแชร์ขาเข้า</string>
+    <string name="incoming_from">%1$s ต้องการแชร์</string>
+    <string name="receive_accept_prompt">ยอมรับคำขอหรือไม่?</string>
+    <string name="receive_declined">ปฏิเสธการรับส่งแล้ว</string>
+    <string name="receive_cancelled_by_sender">ผู้ส่งยกเลิกการรับส่งแล้ว</string>
+    <string name="receive_completed">ได้รับแล้ว</string>
+    <string name="receive_receiving_pct">กำลังรับ… %1$d%%</string>
+    <string name="action_remove_card">ปิด</string>
+    <string name="pin_label">ยืนยันรหัส PIN</string>
+    <string name="action_accept">ยอมรับ</string>
+    <string name="action_decline">ปฏิเสธ</string>
+    <string name="transfer_sending">กำลังส่งไปยัง %1$s</string>
+    <string name="transfer_receiving">กำลังรับจาก %1$s</string>
+    <string name="transfer_speed_eta">%1$s/s • เหลืออีก %2$s</string>
+    <string name="transfer_complete_title">ส่งไฟล์เสร็จสมบูรณ์</string>
+    <string name="transfer_complete_sent">ส่งไปยัง %1$s แล้ว</string>
+    <string name="transfer_complete_received">ได้รับจาก %1$s แล้ว</string>
+    <string name="transfer_checksum_verified">ตรวจสอบ SHA-256 แล้ว</string>
+    <string name="action_open_file">เปิดไฟล์</string>
+    <string name="action_done">เสร็จสิ้น</string>
+    <string name="transfer_error_title">การรับส่งล้มเหลว</string>
+    <string name="action_dismiss">ปิด</string>
+    <string name="no_lan_port_error">เชื่อมต่อ Wi-Fi LAN เดียวกันหรือสแกนคิวอาร์โค้ดเพื่อส่ง</string>
+
+    <plurals name="offer_item_image">
+        <item quantity="other">%1$d รูปภาพ (%2$s)</item>
+    </plurals>
+    <plurals name="offer_item_video">
+        <item quantity="other">%1$d วิดีโอ (%2$s)</item>
+    </plurals>
+    <plurals name="offer_item_audio">
+        <item quantity="other">%1$d ไฟล์เสียง (%2$s)</item>
+    </plurals>
+    <plurals name="offer_item_generic">
+        <item quantity="other">%1$d ไฟล์ (%2$s)</item>
+    </plurals>
+    <plurals name="offer_item_link">
+        <item quantity="other">%1$d ลิงก์</item>
+    </plurals>
+    <plurals name="offer_item_text">
+        <item quantity="other">%1$d ข้อความ</item>
+    </plurals>
+
+    <!-- Settings -->
+    <string name="settings_title">การตั้งค่า</string>
+    <string name="settings_device_name">ชื่ออุปกรณ์</string>
+    <string name="settings_theme">รูปลักษณ์</string>
+    <string name="theme_light">สว่าง</string>
+    <string name="theme_dark">มืด</string>
+    <string name="theme_system">ตามระบบ</string>
+    <string name="settings_visibility">การมองเห็น</string>
+    <string name="settings_visibility_hidden">ซ่อน</string>
+    <string name="settings_visibility_always">ทุกคน</string>
+    <string name="settings_visibility_always_desc">ทุกคนที่อยู่ใกล้เคียง</string>
+    <string name="settings_visibility_10min">ทุกคนเป็นเวลา 10 นาที</string>
+    <string name="settings_visibility_10min_desc">ทุกคนที่อยู่ใกล้เคียงเป็นเวลา 10 นาที</string>
+    <string name="settings_save_location">ตำแหน่งที่บันทึก</string>
+    <string name="settings_default_downloads">Downloads/QuickDrop (ค่าเริ่มต้น)</string>
+    <string name="settings_change_folder">เลือกโฟลเดอร์</string>
+    <string name="settings_reset_folder">รีเซ็ต</string>
+    <string name="settings_language">ภาษา</string>
+    <string name="settings_language_count">รองรับ %1$d ภาษา</string>
+    <string name="language_search_hint">ค้นหาภาษา…</string>
+    <string name="language_search_empty">ไม่พบภาษาที่ตรงกัน</string>
+    <string name="lang_system">ตามระบบ</string>
+    <string name="settings_floating_popup">ป๊อปอัปยืนยันแบบลอย</string>
+    <string name="settings_floating_popup_enabled">เปิดอยู่ — เลื่อนลงใต้แถบสถานะเมื่อ QuickDrop ทำงานเบื้องหลังหรือปิดอยู่</string>
+    <string name="settings_floating_popup_missing">อนุญาตให้แสดงทับแอปอื่นเพื่อแสดงป๊อปอัปยืนยันเมื่อ QuickDrop ทำงานเบื้องหลังหรือปิดอยู่</string>
+    <string name="action_allow_overlay">เปิดใช้งาน</string>
+    <string name="action_overlay_enabled">เปิดใช้งานแล้ว</string>
+    <string name="action_save">บันทึก</string>
+
+    <!-- Permissions -->
+    <string name="perm_banner_title">จำเป็นต้องได้รับสิทธิ์เพื่อค้นหาอุปกรณ์</string>
+    <string name="perm_banner_body">QuickDrop ต้องการสิทธิ์เครือข่ายท้องถิ่น Wi-Fi Bluetooth และการแจ้งเตือนเพื่อค้นหาอุปกรณ์ Quick Share ใกล้เคียง</string>
+    <string name="overlay_banner_title">เปิดใช้งานป๊อปอัปยืนยันแบบลอย</string>
+    <string name="overlay_banner_body">อนุญาตให้แสดงทับแอปอื่นเพื่อให้คำขอที่เข้ามาเลื่อนลงใต้แถบสถานะเมื่อปิด QuickDrop หรือทำงานเบื้องหลัง</string>
+    <string name="perm_grant_button">อนุญาต</string>
+    <string name="perm_dialog_title">อนุญาตการเข้าถึงอุปกรณ์ใกล้เคียง</string>
+    <string name="perm_dialog_body">QuickDrop ทำงานภายในเครื่อง 100% โดยไม่ใช้ Google Play Services ใช้เครือข่ายท้องถิ่น Wi-Fi ใกล้เคียง Bluetooth และการแจ้งเตือนเพื่อค้นหาอุปกรณ์และรับไฟล์</string>
+    <string name="perm_open_settings">เปิดการตั้งค่า</string>
+
+    <!-- QR Sheet -->
+    <string name="qr_title">แชร์ผ่านคิวอาร์โค้ด</string>
+    <string name="qr_subtitle">ให้อุปกรณ์ QuickDrop อื่นเชื่อมต่อโดยตรงผ่าน Wi-Fi LAN</string>
+    <string name="qr_no_wifi">เชื่อมต่อ Wi-Fi เพื่อสร้างคิวอาร์โค้ดสำหรับจับคู่ภายในเครื่อง</string>
+    <string name="qr_endpoint_label">%1$s • %2$s:%3$d</string>
+
+    <!-- Help Dialog -->
+    <string name="help_title">เกี่ยวกับ QuickDrop</string>
+    <string name="help_body">QuickDrop รองรับการค้นหา Quick Share และการรับส่งที่เข้ารหัสด้วย UKEY2 โดยไม่ต้องใช้ Google Play Services\n\n• Wi-Fi LAN (_FC9F5ED42C8A._tcp.) ด้วย mDNS\n• รองรับ Quick Share ของ Samsung, Google และ Windows\n• การปลุกด้วย BLE และสำรองด้วย Wi-Fi Direct\n• ฟอนต์: Google Sans Flex (OFL 1.1, ROND=100)\n• ไอคอน: Material Symbols Rounded</string>
+    <string name="action_close">ปิด</string>
+
+    <!-- Share Sheet -->
+    <string name="share_sheet_title">แชร์ด้วย QuickDrop</string>
+    <string name="share_sheet_subtitle">แตะอุปกรณ์ใกล้เคียงเพื่อส่ง</string>
+    <string name="share_sheet_open_app">เปิด QuickDrop</string>
+    <string name="shared_text_title">ข้อความที่แชร์</string>
+    <string name="shared_link_title">ลิงก์ที่แชร์</string>
+</resources>

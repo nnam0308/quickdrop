@@ -9,7 +9,6 @@
     <string name="nav_settings">Settings</string>
     <string name="cd_back">Back</string>
     <string name="cd_help">Help</string>
-    <string name="cd_profile_avatar">Profile account</string>
     <string name="cd_qr_code">Show QR code</string>
     <string name="cd_device_avatar">Device avatar</string>
     <string name="cd_visibility_badge">Visibility indicator</string>
@@ -24,7 +23,6 @@
     <!-- Visibility -->
     <string name="visibility_temp_everyone">Everyone for 10 minutes</string>
     <string name="visibility_always">Visible to everyone</string>
-    <string name="visibility_your_devices_summary">Your devices (%1$s)</string>
     <string name="visibility_hidden">Hidden from nearby devices</string>
 
     <!-- Send Screen -->
@@ -137,30 +135,13 @@
 
     <!-- Settings -->
     <string name="settings_title">Settings</string>
-    <string name="settings_account">Account</string>
-    <string name="account_not_signed_in">Not signed in</string>
-    <string name="account_microg_subtitle">Sign in via MicroG RE (app.revanced.android.gms)</string>
-    <string name="account_signed_in_via_microg">Signed in via MicroG RE</string>
-    <string name="action_sign_in">Sign in</string>
-    <string name="action_sign_out">Sign out</string>
-    <string name="action_switch_account">Switch account</string>
-    <string name="action_manage_google_account">Manage your Google Account</string>
-    <string name="microg_missing_title">MicroG RE is not installed</string>
-    <string name="microg_missing_body">Install MicroG RE (app.revanced.android.gms) to sign in with an account.</string>
-    <string name="action_download">Download</string>
-    <string name="microg_releases_title">Download MicroG RE</string>
-    <string name="microg_releases_loading">Finding latest release…</string>
-    <string name="microg_releases_version">Version %1$s</string>
-    <string name="microg_releases_empty">No APK assets found in the latest release.</string>
-    <string name="microg_releases_error">Unable to fetch releases from GitHub.</string>
-    <string name="action_open_github">Open GitHub</string>
-    <string name="microg_signin_failed">Unable to start MicroG RE sign-in. Check your accounts in MicroG RE.</string>
     <string name="settings_device_name">Device name</string>
+    <string name="settings_theme">Appearance</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_system">Follow system</string>
     <string name="settings_visibility">Visibility</string>
     <string name="settings_visibility_hidden">Hidden</string>
-    <string name="settings_visibility_your_devices">Your devices</string>
-    <string name="settings_visibility_your_devices_desc">Only devices signed in to %1$s</string>
-    <string name="settings_visibility_your_devices_signin_hint">Sign in to an account to use this mode</string>
     <string name="settings_visibility_always">Everyone</string>
     <string name="settings_visibility_always_desc">Anyone nearby</string>
     <string name="settings_visibility_10min">Everyone for 10 minutes</string>
@@ -170,9 +151,10 @@
     <string name="settings_change_folder">Choose folder</string>
     <string name="settings_reset_folder">Reset</string>
     <string name="settings_language">Language</string>
+    <string name="settings_language_count">%1$d languages supported</string>
+    <string name="language_search_hint">Search language…</string>
+    <string name="language_search_empty">No matching language found</string>
     <string name="lang_system">Follow system</string>
-    <string name="lang_en">English</string>
-    <string name="lang_vi">Tiếng Việt</string>
     <string name="settings_floating_popup">Floating confirmation popup</string>
     <string name="settings_floating_popup_enabled">Enabled — slides down below the status bar when QuickDrop is in the background or closed.</string>
     <string name="settings_floating_popup_missing">Allow display over other apps to show the floating confirmation popup when QuickDrop is in the background or closed.</string>
@@ -198,7 +180,7 @@
 
     <!-- Help Dialog -->
     <string name="help_title">About QuickDrop</string>
-    <string name="help_body">QuickDrop implements Quick Share discovery and UKEY2-encrypted transfers without Google Play Services.\n\n• Wi-Fi LAN (_FC9F5ED42C8A._tcp.) with mDNS\n• Samsung and Windows Quick Share compatibility\n• BLE wake-up and Wi-Fi Direct fallback\n• Optional account sign-in via MicroG RE (app.revanced.android.gms)\n• Typography: Google Sans Flex (OFL 1.1, ROND=100)\n• Icons: Material Symbols Rounded.</string>
+    <string name="help_body">QuickDrop implements Quick Share discovery and UKEY2-encrypted transfers without Google Play Services.\n\n• Wi-Fi LAN (_FC9F5ED42C8A._tcp.) with mDNS\n• Samsung, Google, and Windows Quick Share compatibility\n• BLE wake-up and Wi-Fi Direct fallback\n• Typography: Google Sans Flex (OFL 1.1, ROND=100)\n• Icons: Material Symbols Rounded.</string>
     <string name="action_close">Close</string>
 
     <!-- Share Sheet -->

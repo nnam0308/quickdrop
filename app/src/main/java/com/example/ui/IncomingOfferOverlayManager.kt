@@ -33,8 +33,8 @@ import android.widget.TextView
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.doOnPreDraw
 import com.example.R
-import com.quickdrop.protocol.AppLanguage
 import com.quickdrop.protocol.DeviceType
+import com.quickdrop.protocol.ThemeMode
 import com.quickdrop.protocol.TransferOffer
 import com.quickdrop.service.CompletedFileRef
 import com.quickdrop.service.FileStorageManager
@@ -61,6 +61,7 @@ object IncomingOfferOverlayManager {
     private var currentCard: LinearLayout? = null
     private var currentMode: OverlayMode = OverlayMode.NONE
     private var currentLanguageTag: String = ""
+    private var currentThemeMode: ThemeMode = ThemeMode.SYSTEM
     private var isDismissing: Boolean = false
 
     // Live handles for in-place Receiving progress updates without rebuilding views
@@ -80,8 +81,12 @@ object IncomingOfferOverlayManager {
         OUTCOME,
     }
 
-    fun setLanguage(language: AppLanguage) {
-        currentLanguageTag = language.tag
+    fun setLanguage(languageTag: String) {
+        currentLanguageTag = languageTag.trim()
+    }
+
+    fun setThemeMode(themeMode: ThemeMode) {
+        currentThemeMode = themeMode
     }
 
     fun show(appContext: Context, offer: TransferOffer) {
@@ -950,9 +955,13 @@ object IncomingOfferOverlayManager {
         else (28f * context.resources.displayMetrics.density).toInt()
     }
 
-    private fun isNightMode(context: Context): Boolean {
-        val mask = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-        return mask == Configuration.UI_MODE_NIGHT_YES
+    private fun isNightMode(context: Context): Boolean = when (currentThemeMode) {
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+        ThemeMode.SYSTEM -> {
+            val mask = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+            mask == Configuration.UI_MODE_NIGHT_YES
+        }
     }
 
     private fun createLocalizedContext(base: Context): Context {
@@ -961,6 +970,7 @@ object IncomingOfferOverlayManager {
         val locale = Locale.forLanguageTag(tag)
         val config = Configuration(base.resources.configuration)
         config.setLocale(locale)
+        config.setLayoutDirection(locale)
         return base.createConfigurationContext(config)
     }
 

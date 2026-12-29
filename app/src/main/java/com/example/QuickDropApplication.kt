@@ -4,7 +4,10 @@ import android.app.Activity
 import android.app.Application
 import android.app.KeyguardManager
 import android.app.LocaleManager
+import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
+import android.content.res.Resources
 import android.os.Build
 import android.os.Bundle
 import android.os.LocaleList
@@ -16,11 +19,12 @@ import com.example.ui.IncomingOfferOverlayManager
 import com.quickdrop.discovery.BleNearbyManager
 import com.quickdrop.discovery.NsdDiscoveryManager
 import com.quickdrop.discovery.WifiDirectManager
-import com.quickdrop.protocol.AppLanguage
+import com.quickdrop.protocol.ThemeMode
 import com.quickdrop.service.FileStorageManager
 import com.quickdrop.service.IncomingOfferOverlayBridge
 import com.quickdrop.service.LanTransferClient
 import com.quickdrop.service.QuickDropPreferences
+import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -91,7 +95,8 @@ class QuickDropApplication : Application() {
 
         appScope.launch {
             val settings = container.preferences.settingsFlow.first()
-            applyAppLanguage(this@QuickDropApplication, settings.language)
+            applyAppLanguage(this@QuickDropApplication, settings.languageTag)
+            applyThemeMode(settings.themeMode)
         }
     }
 
@@ -136,21 +141,65 @@ class QuickDropApplication : Application() {
     }
 
     companion object {
-        fun applyAppLanguage(application: Application, language: AppLanguage) {
-            IncomingOfferOverlayManager.setLanguage(language)
+        private const val LOCALE_CACHE_PREFS = "quickdrop_locale_cache"
+        private const val LOCALE_CACHE_KEY = "tag"
+
+        fun applyThemeMode(themeMode: ThemeMode) {
+            IncomingOfferOverlayManager.setThemeMode(themeMode)
+        }
+
+        fun getCachedLanguageTag(context: Context): String {
+            return context.getSharedPreferences(LOCALE_CACHE_PREFS, Context.MODE_PRIVATE)
+                .getString(LOCALE_CACHE_KEY, "")
+                .orEmpty()
+                .trim()
+        }
+
+        /**
+         * Wraps an Activity base context with the user's selected locale on Android 8–12 (API 26–32),
+         * because [androidx.activity.ComponentActivity] does not automatically apply
+         * [AppCompatDelegate.setApplicationLocales] without AppCompatActivity.
+         */
+        fun wrapContextWithLanguage(base: Context): Context {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return base
+            val tag = getCachedLanguageTag(base)
+            if (tag.isEmpty()) return base
+            val locale = Locale.forLanguageTag(tag)
+            Locale.setDefault(locale)
+            val config = Configuration(base.resources.configuration)
+            config.setLocale(locale)
+            config.setLayoutDirection(locale)
+            return base.createConfigurationContext(config)
+        }
+
+        fun applyAppLanguage(application: Application, languageTag: String) {
+            val cleaned = languageTag.trim()
+            application.getSharedPreferences(LOCALE_CACHE_PREFS, Context.MODE_PRIVATE)
+                .edit()
+                .putString(LOCALE_CACHE_KEY, cleaned)
+                .apply()
+            IncomingOfferOverlayManager.setLanguage(cleaned)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 val lm = application.getSystemService(LocaleManager::class.java)
-                val list = if (language.tag.isEmpty()) {
+                val currentTags = lm?.applicationLocales?.toLanguageTags().orEmpty()
+                val desired = if (cleaned.isEmpty()) {
                     LocaleList.getEmptyLocaleList()
                 } else {
-                    LocaleList.forLanguageTags(language.tag)
+                    LocaleList.forLanguageTags(cleaned)
                 }
-                lm?.applicationLocales = list
+                if (currentTags != desired.toLanguageTags()) {
+                    lm?.applicationLocales = desired
+                }
             } else {
-                val compat = if (language.tag.isEmpty()) {
+                val compat = if (cleaned.isEmpty()) {
                     LocaleListCompat.getEmptyLocaleList()
                 } else {
-                    LocaleListCompat.forLanguageTags(language.tag)
+                    LocaleListCompat.forLanguageTags(cleaned)
+                }
+                if (cleaned.isNotEmpty()) {
+                    Locale.setDefault(Locale.forLanguageTag(cleaned))
+                } else {
+                    Locale.setDefault(Resources.getSystem().configuration.locales[0])
                 }
                 AppCompatDelegate.setApplicationLocales(compat)
             }

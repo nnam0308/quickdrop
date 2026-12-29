@@ -34,7 +34,6 @@ class LanTransferClient(
         target: NearbyEndpoint,
         senderDeviceName: String,
         items: List<SelectedShareItem>,
-        senderEmail: String? = null,
         onAwaitingAcceptance: (pinCode: String, stage: SendHandshakeStage) -> Unit = { _, _ -> },
         onProgress: (TransferUiState.Transferring) -> Unit,
     ): Result<TransferUiState.Completed> = withContext(Dispatchers.IO) {
@@ -53,18 +52,16 @@ class LanTransferClient(
 
                 // 1. Send ConnectionRequest
                 val endpointId = EndpointInfoCodec.generateEndpointId()
-                val accountSalt = EndpointInfoCodec.encodeAccountSalt(senderEmail)
                 LengthPrefixedFrameIo.writeFrame(
                     output,
                     QuickShareFrames.encodeConnectionRequest(
                         endpointId = endpointId,
                         endpointName = senderDeviceName,
                         deviceType = DeviceType.PHONE,
-                        endpointInfoSalt = accountSalt,
                     )
                 )
                 output.flush()
-                Log.i(TAG, "Sent ConnectionRequest (endpointId=$endpointId, name=$senderDeviceName, hasAccountTag=${accountSalt != null})")
+                Log.i(TAG, "Sent ConnectionRequest (endpointId=$endpointId, name=$senderDeviceName)")
 
                 // 2. UKEY2 handshake (ClientInit -> ServerInit -> ClientFinish)
                 val handshake = Ukey2Crypto.HandshakeSession(isClient = true)

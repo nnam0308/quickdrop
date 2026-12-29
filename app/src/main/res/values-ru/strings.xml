@@ -1,0 +1,208 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">QuickDrop</string>
+    <string name="screen_title">QuickDrop</string>
+
+    <!-- Navigation & Top Bar -->
+    <string name="nav_receive">Получить</string>
+    <string name="nav_send">Отправить</string>
+    <string name="nav_settings">Настройки</string>
+    <string name="cd_back">Назад</string>
+    <string name="cd_help">Справка</string>
+    <string name="cd_qr_code">Показать QR-код</string>
+    <string name="cd_device_avatar">Значок устройства</string>
+    <string name="cd_visibility_badge">Индикатор видимости</string>
+    <string name="cd_select_files">Выбрать файлы для отправки</string>
+    <string name="cd_ready_to_receive">Анимация готовности к приёму</string>
+
+    <!-- Common sections -->
+    <string name="section_device_name">Имя устройства при отправке и получении</string>
+    <string name="section_shared_with_you">Доступно вам</string>
+    <string name="section_send_nearby">Отправить устройствам поблизости</string>
+
+    <!-- Visibility -->
+    <string name="visibility_temp_everyone">Всем на 10 минут</string>
+    <string name="visibility_always">Видно всем</string>
+    <string name="visibility_hidden">Скрыто от устройств поблизости</string>
+
+    <!-- Send Screen -->
+    <string name="card_choose_files_title">Выбрать файлы для отправки</string>
+    <string name="card_choose_files_empty">Файлы не выбраны</string>
+    <string name="action_select">Выбрать</string>
+    <string name="action_change">Изменить</string>
+    <string name="action_clear">Очистить</string>
+    <string name="nearby_searching">Поиск устройств поблизости…</string>
+    <string name="nearby_empty_title">Устройства поблизости не найдены</string>
+    <string name="nearby_empty_hint">Убедитесь, что оба устройства подключены к одной сети Wi-Fi, Bluetooth включён, а в Quick Share выбран режим «Все».</string>
+    <string name="nearby_ble_named_hint">Обнаружен сигнал Bluetooth от %1$s — включите в Quick Share режим «Все» в той же сети Wi-Fi или используйте QR-код.</string>
+    <string name="nearby_ble_detected_hint">Обнаружен сигнал телефона поблизости (%1$d) — включите в Quick Share режим «Все» в той же сети Wi-Fi или используйте QR-код.</string>
+    <string name="nearby_bluetooth_off_hint">Bluetooth выключен — включите его, чтобы находить телефоны Android поблизости.</string>
+    <string name="action_retry">Повторить поиск</string>
+    <string name="device_type_phone">Телефон</string>
+    <string name="device_type_tablet">Планшет</string>
+    <string name="device_type_laptop">ПК</string>
+    <string name="device_type_unknown">Устройство</string>
+
+    <string name="card_selected_files_title">Выбранные файлы</string>
+    <string name="action_clear_files">Очистить файлы</string>
+    <string name="cd_expand_files">Показать выбранные файлы</string>
+    <string name="cd_collapse_files">Скрыть выбранные файлы</string>
+    <string name="send_status_connecting">Подключение…</string>
+    <string name="send_status_exchanging_keys">Рукопожатие…</string>
+    <string name="send_status_waiting">Ожидание…</string>
+    <string name="send_status_pin">PIN: %1$s</string>
+    <string name="send_status_sending">Отправка…</string>
+    <string name="send_inline_progress">%1$d%% • %2$s/с</string>
+    <string name="send_tap_to_cancel">Нажмите для отмены</string>
+
+    <plurals name="selected_items_summary">
+        <item quantity="one">%1$d элемент • %2$s</item>
+        <item quantity="few">%1$d элемента • %2$s</item>
+        <item quantity="many">%1$d элементов • %2$s</item>
+        <item quantity="other">%1$d элемента • %2$s</item>
+    </plurals>
+    <plurals name="selected_items_count">
+        <item quantity="one">%1$d файл</item>
+        <item quantity="few">%1$d файла</item>
+        <item quantity="many">%1$d файлов</item>
+        <item quantity="other">%1$d файла</item>
+    </plurals>
+
+    <!-- Receive Screen -->
+    <string name="ready_to_receive">Готов к получению</string>
+    <string name="receiving_hidden_title">Видимость выключена</string>
+    <string name="receiving_hidden_hint">Нажмите на карточку устройства выше, чтобы стать видимым</string>
+    <string name="turn_on_visibility">Включить видимость</string>
+
+    <!-- Picker Sheet -->
+    <string name="picker_title">Выберите, что отправить</string>
+    <string name="picker_files">Файлы</string>
+    <string name="picker_files_desc">Выберите один или несколько файлов, фото или видео</string>
+    <string name="picker_folder">Папка</string>
+    <string name="picker_folder_desc">Сохранить всю структуру вложенных папок</string>
+    <string name="picker_text_link">Текст или ссылка</string>
+    <string name="picker_text_link_desc">Вставьте текст или URL для быстрой отправки</string>
+    <string name="text_dialog_title">Отправить текст или ссылку</string>
+    <string name="text_dialog_hint">Введите текст или ссылку https://</string>
+    <string name="action_add">Добавить</string>
+    <string name="action_cancel">Отмена</string>
+
+    <!-- Incoming / Transfer / Completed -->
+    <string name="incoming_title">Входящая передача</string>
+    <string name="incoming_from">%1$s хочет поделиться</string>
+    <string name="receive_accept_prompt">Принять запрос?</string>
+    <string name="receive_declined">Передача отклонена</string>
+    <string name="receive_cancelled_by_sender">Отправитель отменил передачу</string>
+    <string name="receive_completed">Получено</string>
+    <string name="receive_receiving_pct">Получение… %1$d%%</string>
+    <string name="action_remove_card">Закрыть</string>
+    <string name="pin_label">Подтвердите PIN-код</string>
+    <string name="action_accept">Принять</string>
+    <string name="action_decline">Отклонить</string>
+    <string name="transfer_sending">Отправка на %1$s</string>
+    <string name="transfer_receiving">Получение от %1$s</string>
+    <string name="transfer_speed_eta">%1$s/с • осталось %2$s</string>
+    <string name="transfer_complete_title">Передача завершена</string>
+    <string name="transfer_complete_sent">Отправлено на %1$s</string>
+    <string name="transfer_complete_received">Получено от %1$s</string>
+    <string name="transfer_checksum_verified">SHA-256 проверен</string>
+    <string name="action_open_file">Открыть файл</string>
+    <string name="action_done">Готово</string>
+    <string name="transfer_error_title">Ошибка передачи</string>
+    <string name="action_dismiss">Закрыть</string>
+    <string name="no_lan_port_error">Подключитесь к одной сети Wi-Fi LAN или отсканируйте QR-код.</string>
+
+    <plurals name="offer_item_image">
+        <item quantity="one">%1$d изображение (%2$s)</item>
+        <item quantity="few">%1$d изображения (%2$s)</item>
+        <item quantity="many">%1$d изображений (%2$s)</item>
+        <item quantity="other">%1$d изображения (%2$s)</item>
+    </plurals>
+    <plurals name="offer_item_video">
+        <item quantity="one">%1$d видео (%2$s)</item>
+        <item quantity="few">%1$d видео (%2$s)</item>
+        <item quantity="many">%1$d видео (%2$s)</item>
+        <item quantity="other">%1$d видео (%2$s)</item>
+    </plurals>
+    <plurals name="offer_item_audio">
+        <item quantity="one">%1$d аудиофайл (%2$s)</item>
+        <item quantity="few">%1$d аудиофайла (%2$s)</item>
+        <item quantity="many">%1$d аудиофайлов (%2$s)</item>
+        <item quantity="other">%1$d аудиофайла (%2$s)</item>
+    </plurals>
+    <plurals name="offer_item_generic">
+        <item quantity="one">%1$d файл (%2$s)</item>
+        <item quantity="few">%1$d файла (%2$s)</item>
+        <item quantity="many">%1$d файлов (%2$s)</item>
+        <item quantity="other">%1$d файла (%2$s)</item>
+    </plurals>
+    <plurals name="offer_item_link">
+        <item quantity="one">%1$d ссылка</item>
+        <item quantity="few">%1$d ссылки</item>
+        <item quantity="many">%1$d ссылок</item>
+        <item quantity="other">%1$d ссылки</item>
+    </plurals>
+    <plurals name="offer_item_text">
+        <item quantity="one">%1$d фрагмент текста</item>
+        <item quantity="few">%1$d фрагмента текста</item>
+        <item quantity="many">%1$d фрагментов текста</item>
+        <item quantity="other">%1$d фрагмента текста</item>
+    </plurals>
+
+    <!-- Settings -->
+    <string name="settings_title">Настройки</string>
+    <string name="settings_device_name">Имя устройства</string>
+    <string name="settings_theme">Оформление</string>
+    <string name="theme_light">Светлая</string>
+    <string name="theme_dark">Тёмная</string>
+    <string name="theme_system">Как в системе</string>
+    <string name="settings_visibility">Видимость</string>
+    <string name="settings_visibility_hidden">Скрыто</string>
+    <string name="settings_visibility_always">Все</string>
+    <string name="settings_visibility_always_desc">Кто угодно поблизости</string>
+    <string name="settings_visibility_10min">Всем на 10 минут</string>
+    <string name="settings_visibility_10min_desc">Кто угодно поблизости в течение 10 минут</string>
+    <string name="settings_save_location">Папка сохранения</string>
+    <string name="settings_default_downloads">Downloads/QuickDrop (по умолчанию)</string>
+    <string name="settings_change_folder">Выбрать папку</string>
+    <string name="settings_reset_folder">Сбросить</string>
+    <string name="settings_language">Язык</string>
+    <string name="settings_language_count">Поддерживается языков: %1$d</string>
+    <string name="language_search_hint">Поиск языка…</string>
+    <string name="language_search_empty">Подходящий язык не найден</string>
+    <string name="lang_system">Как в системе</string>
+    <string name="settings_floating_popup">Всплывающее окно подтверждения</string>
+    <string name="settings_floating_popup_enabled">Включено — появляется под строкой состояния, когда QuickDrop в фоне или закрыт.</string>
+    <string name="settings_floating_popup_missing">Разрешите показ поверх других приложений, чтобы видеть всплывающее окно, когда QuickDrop в фоне или закрыт.</string>
+    <string name="action_allow_overlay">Включить</string>
+    <string name="action_overlay_enabled">Включено</string>
+    <string name="action_save">Сохранить</string>
+
+    <!-- Permissions -->
+    <string name="perm_banner_title">Нужны разрешения для поиска</string>
+    <string name="perm_banner_body">QuickDrop требуются разрешения на локальную сеть, Wi-Fi, Bluetooth и уведомления для поиска устройств Quick Share поблизости.</string>
+    <string name="overlay_banner_title">Включите всплывающее окно</string>
+    <string name="overlay_banner_body">Разрешите показ поверх других приложений, чтобы запросы появлялись под строкой состояния, когда QuickDrop закрыт или в фоне.</string>
+    <string name="perm_grant_button">Разрешить</string>
+    <string name="perm_dialog_title">Доступ к устройствам рядом</string>
+    <string name="perm_dialog_body">QuickDrop работает полностью локально без Google Play Services. Использует локальную сеть, Wi-Fi, Bluetooth и уведомления для поиска и приёма файлов.</string>
+    <string name="perm_open_settings">Открыть настройки</string>
+
+    <!-- QR Sheet -->
+    <string name="qr_title">Поделиться по QR-коду</string>
+    <string name="qr_subtitle">Позвольте другому устройству QuickDrop подключиться напрямую по Wi-Fi LAN.</string>
+    <string name="qr_no_wifi">Подключитесь к Wi-Fi, чтобы создать локальный QR-код.</string>
+    <string name="qr_endpoint_label">%1$s • %2$s:%3$d</string>
+
+    <!-- Help Dialog -->
+    <string name="help_title">О QuickDrop</string>
+    <string name="help_body">QuickDrop реализует поиск Quick Share и зашифрованную передачу UKEY2 без Google Play Services.\n\n• Wi-Fi LAN (_FC9F5ED42C8A._tcp.) с mDNS\n• Совместимость с Samsung, Google и Windows Quick Share\n• Пробуждение по BLE и резервный Wi-Fi Direct\n• Шрифт: Google Sans Flex (OFL 1.1, ROND=100)\n• Иконки: Material Symbols Rounded.</string>
+    <string name="action_close">Закрыть</string>
+
+    <!-- Share Sheet -->
+    <string name="share_sheet_title">Поделиться через QuickDrop</string>
+    <string name="share_sheet_subtitle">Нажмите на устройство поблизости для отправки</string>
+    <string name="share_sheet_open_app">Открыть QuickDrop</string>
+    <string name="shared_text_title">Общий текст</string>
+    <string name="shared_link_title">Общая ссылка</string>
+</resources>

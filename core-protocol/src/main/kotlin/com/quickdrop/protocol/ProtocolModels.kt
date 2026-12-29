@@ -26,19 +26,14 @@ enum class OsType(val code: Int) {
 
 enum class VisibilityMode {
     HIDDEN,
-    YOUR_DEVICES,
     ALWAYS,
     EVERYONE_10_MIN,
 }
 
-enum class AppLanguage(val tag: String) {
-    SYSTEM(""),
-    ENGLISH("en"),
-    VIETNAMESE("vi");
-
-    companion object {
-        fun fromTag(tag: String): AppLanguage = entries.firstOrNull { it.tag == tag } ?: SYSTEM
-    }
+enum class ThemeMode {
+    SYSTEM,
+    LIGHT,
+    DARK,
 }
 
 enum class DiscoverySource {

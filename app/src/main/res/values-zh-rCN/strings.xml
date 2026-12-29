@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">QuickDrop</string>
+    <string name="screen_title">QuickDrop</string>
+
+    <string name="nav_receive">接收</string>
+    <string name="nav_send">发送</string>
+    <string name="nav_settings">设置</string>
+    <string name="cd_back">返回</string>
+    <string name="cd_help">帮助</string>
+    <string name="cd_qr_code">显示二维码</string>
+    <string name="cd_device_avatar">设备头像</string>
+    <string name="cd_visibility_badge">可见性指示器</string>
+    <string name="cd_select_files">选择要分享的文件</string>
+    <string name="cd_ready_to_receive">准备接收动画</string>
+
+    <string name="section_device_name">发送/接收时显示的设备名称</string>
+    <string name="section_shared_with_you">与你分享</string>
+    <string name="section_send_nearby">发送到附近设备</string>
+
+    <string name="visibility_temp_everyone">所有人（10 分钟）</string>
+    <string name="visibility_always">对所有人可见</string>
+    <string name="visibility_hidden">对附近设备隐藏</string>
+
+    <string name="card_choose_files_title">选择要分享的文件</string>
+    <string name="card_choose_files_empty">未选择文件</string>
+    <string name="action_select">选择</string>
+    <string name="action_change">更改</string>
+    <string name="action_clear">清除</string>
+    <string name="nearby_searching">正在搜索附近设备…</string>
+    <string name="nearby_empty_title">未找到附近设备</string>
+    <string name="nearby_empty_hint">请确保两台设备连接到同一 Wi-Fi、已开启蓝牙，并将 Quick Share 设为所有人。</string>
+    <string name="nearby_ble_named_hint">检测到来自 %1$s 的蓝牙信号 — 请在同一 Wi-Fi 下将 Quick Share 设为所有人或使用二维码。</string>
+    <string name="nearby_ble_detected_hint">检测到附近手机信号（%1$d）— 请在同一 Wi-Fi 下将 Quick Share 设为所有人或使用二维码。</string>
+    <string name="nearby_bluetooth_off_hint">蓝牙已关闭 — 开启蓝牙有助于唤醒附近的 Android 手机。</string>
+    <string name="action_retry">重新扫描</string>
+    <string name="device_type_phone">手机</string>
+    <string name="device_type_tablet">平板</string>
+    <string name="device_type_laptop">电脑</string>
+    <string name="device_type_unknown">设备</string>
+
+    <string name="card_selected_files_title">已选文件</string>
+    <string name="action_clear_files">清除文件</string>
+    <string name="cd_expand_files">显示已选文件</string>
+    <string name="cd_collapse_files">隐藏已选文件</string>
+    <string name="send_status_connecting">正在连接…</string>
+    <string name="send_status_exchanging_keys">正在验证…</string>
+    <string name="send_status_waiting">等待对方确认…</string>
+    <string name="send_status_pin">PIN：%1$s</string>
+    <string name="send_status_sending">正在发送…</string>
+    <string name="send_inline_progress">%1$d%% • %2$s/s</string>
+    <string name="send_tap_to_cancel">点击取消</string>
+
+    <plurals name="selected_items_summary">
+        <item quantity="other">%1$d 项 • %2$s</item>
+    </plurals>
+    <plurals name="selected_items_count">
+        <item quantity="other">%1$d 个文件</item>
+    </plurals>
+
+    <string name="ready_to_receive">准备接收</string>
+    <string name="receiving_hidden_title">已关闭可见性</string>
+    <string name="receiving_hidden_hint">点击上方设备卡片即可开启可见性</string>
+    <string name="turn_on_visibility">开启可见性</string>
+
+    <string name="picker_title">选择分享内容</string>
+    <string name="picker_files">文件</string>
+    <string name="picker_files_desc">选择一个或多个文件、照片或视频</string>
+    <string name="picker_folder">文件夹</string>
+    <string name="picker_folder_desc">保留完整子文件夹结构</string>
+    <string name="picker_text_link">文本或链接</string>
+    <string name="picker_text_link_desc">粘贴文本或 URL 快速发送</string>
+    <string name="text_dialog_title">分享文本或链接</string>
+    <string name="text_dialog_hint">输入文本或 https:// 链接</string>
+    <string name="action_add">添加</string>
+    <string name="action_cancel">取消</string>
+
+    <string name="incoming_title">收到分享请求</string>
+    <string name="incoming_from">%1$s 想要分享</string>
+    <string name="receive_accept_prompt">是否接受请求？</string>
+    <string name="receive_declined">已拒绝传输</string>
+    <string name="receive_cancelled_by_sender">发送方已取消传输</string>
+    <string name="receive_completed">已接收</string>
+    <string name="receive_receiving_pct">正在接收… %1$d%%</string>
+    <string name="action_remove_card">关闭</string>
+    <string name="pin_label">确认 PIN 码</string>
+    <string name="action_accept">接受</string>
+    <string name="action_decline">拒绝</string>
+    <string name="transfer_sending">正在发送至 %1$s</string>
+    <string name="transfer_receiving">正在从 %1$s 接收</string>
+    <string name="transfer_speed_eta">%1$s/s • 剩余 %2$s</string>
+    <string name="transfer_complete_title">传输完成</string>
+    <string name="transfer_complete_sent">已发送至 %1$s</string>
+    <string name="transfer_complete_received">已从 %1$s 接收</string>
+    <string name="transfer_checksum_verified">SHA-256 已校验</string>
+    <string name="action_open_file">打开文件</string>
+    <string name="action_done">完成</string>
+    <string name="transfer_error_title">传输失败</string>
+    <string name="action_dismiss">关闭</string>
+    <string name="no_lan_port_error">请连接同一 Wi-Fi 局域网或扫描二维码发送。</string>
+
+    <plurals name="offer_item_image">
+        <item quantity="other">%1$d 张图片（%2$s）</item>
+    </plurals>
+    <plurals name="offer_item_video">
+        <item quantity="other">%1$d 个视频（%2$s）</item>
+    </plurals>
+    <plurals name="offer_item_audio">
+        <item quantity="other">%1$d 个音频文件（%2$s）</item>
+    </plurals>
+    <plurals name="offer_item_generic">
+        <item quantity="other">%1$d 个文件（%2$s）</item>
+    </plurals>
+    <plurals name="offer_item_link">
+        <item quantity="other">%1$d 个链接</item>
+    </plurals>
+    <plurals name="offer_item_text">
+        <item quantity="other">%1$d 段文本</item>
+    </plurals>
+
+    <string name="settings_title">设置</string>
+    <string name="settings_device_name">设备名称</string>
+    <string name="settings_theme">外观</string>
+    <string name="theme_light">浅色</string>
+    <string name="theme_dark">深色</string>
+    <string name="theme_system">跟随系统</string>
+    <string name="settings_visibility">可见性</string>
+    <string name="settings_visibility_hidden">隐藏</string>
+    <string name="settings_visibility_always">所有人</string>
+    <string name="settings_visibility_always_desc">附近的任何人</string>
+    <string name="settings_visibility_10min">所有人（10 分钟）</string>
+    <string name="settings_visibility_10min_desc">10 分钟内对附近所有人可见</string>
+    <string name="settings_save_location">保存位置</string>
+    <string name="settings_default_downloads">Downloads/QuickDrop（默认）</string>
+    <string name="settings_change_folder">选择文件夹</string>
+    <string name="settings_reset_folder">重置</string>
+    <string name="settings_language">语言</string>
+    <string name="settings_language_count">支持 %1$d 种语言</string>
+    <string name="language_search_hint">搜索语言…</string>
+    <string name="language_search_empty">未找到匹配的语言</string>
+    <string name="lang_system">跟随系统</string>
+    <string name="settings_floating_popup">悬浮确认弹窗</string>
+    <string name="settings_floating_popup_enabled">已开启 — 当 QuickDrop 在后台或已关闭时从状态栏下方滑出。</string>
+    <string name="settings_floating_popup_missing">允许在其他应用上层显示，以便在后台或关闭时显示悬浮确认弹窗。</string>
+    <string name="action_allow_overlay">开启</string>
+    <string name="action_overlay_enabled">已开启</string>
+    <string name="action_save">保存</string>
+
+    <string name="perm_banner_title">需要发现权限</string>
+    <string name="perm_banner_body">QuickDrop 需要本地网络、Wi-Fi、蓝牙和通知权限来发现附近的 Quick Share 设备。</string>
+    <string name="overlay_banner_title">开启悬浮确认弹窗</string>
+    <string name="overlay_banner_body">允许在其他应用上层显示，以便在关闭或后台时从状态栏下方弹出请求。</string>
+    <string name="perm_grant_button">允许</string>
+    <string name="perm_dialog_title">允许附近访问</string>
+    <string name="perm_dialog_body">QuickDrop 完全在本地运行，不使用 Google Play 服务。使用本地网络、附近 Wi-Fi、蓝牙和通知来发现设备并接收文件。</string>
+    <string name="perm_open_settings">打开设置</string>
+
+    <string name="qr_title">通过二维码分享</string>
+    <string name="qr_subtitle">让另一台 QuickDrop 设备通过 Wi-Fi 局域网直接连接。</string>
+    <string name="qr_no_wifi">请连接 Wi-Fi 以生成本地配对二维码。</string>
+    <string name="qr_endpoint_label">%1$s • %2$s:%3$d</string>
+
+    <string name="help_title">关于 QuickDrop</string>
+    <string name="help_body">QuickDrop 实现无需 Google Play 服务的 Quick Share 发现与 UKEY2 加密传输。\n\n• 基于 mDNS 的 Wi-Fi 局域网 (_FC9F5ED42C8A._tcp.)\n• 兼容 Samsung、Google 和 Windows Quick Share\n• BLE 唤醒与 Wi-Fi Direct 备用\n• 字体：Google Sans Flex (OFL 1.1, ROND=100)\n• 图标：Material Symbols Rounded</string>
+    <string name="action_close">关闭</string>
+
+    <string name="share_sheet_title">通过 QuickDrop 分享</string>
+    <string name="share_sheet_subtitle">点击附近设备发送</string>
+    <string name="share_sheet_open_app">打开 QuickDrop</string>
+    <string name="shared_text_title">分享的文本</string>
+    <string name="shared_link_title">分享的链接</string>
+</resources>

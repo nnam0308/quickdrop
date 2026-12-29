@@ -1,10 +1,8 @@
 package com.quickdrop.protocol
 
 import java.nio.charset.StandardCharsets
-import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.Base64
-import java.util.Locale
 
 /**
  * Encodes and decodes Quick Share / Nearby Share mDNS TXT endpoint records for
@@ -17,36 +15,7 @@ object EndpointInfoCodec {
 
     private const val ENDPOINT_ID_CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
     private const val SERVICE_ID_PCP = 0x23 // P2P_CLUSTER
-    private const val ACCOUNT_SALT_DOMAIN = "quickdrop:account:v1:"
     private val random = SecureRandom()
-
-    /**
-     * Derives a 16-byte deterministic, privacy-preserving tag from a signed-in account email
-     * for embedding inside `ConnectionRequestFrame.endpoint_info` salt bytes (offsets 1..16).
-     * Returns null when no email is signed in.
-     */
-    fun encodeAccountSalt(email: String?): ByteArray? {
-        val normalized = email?.trim()?.lowercase(Locale.ROOT)?.takeIf { it.isNotEmpty() } ?: return null
-        val digest = MessageDigest.getInstance("SHA-256")
-            .digest((ACCOUNT_SALT_DOMAIN + normalized).toByteArray(StandardCharsets.UTF_8))
-        return digest.copyOf(16)
-    }
-
-    /** Extracts the 16-byte salt/account tag from raw `endpoint_info` bytes (offsets 1..16). */
-    fun extractEndpointInfoSalt(raw: ByteArray): ByteArray? {
-        if (raw.size < 18) return null
-        return raw.copyOfRange(1, 17)
-    }
-
-    /**
-     * Returns true iff [localEmail] is non-blank and the raw `endpoint_info` salt matches the
-     * SHA-256 tag for the exact same normalized email (constant-time comparison).
-     */
-    fun matchesAccountEmail(rawEndpointInfo: ByteArray, localEmail: String?): Boolean {
-        val expected = encodeAccountSalt(localEmail) ?: return false
-        val actual = extractEndpointInfoSalt(rawEndpointInfo) ?: return false
-        return MessageDigest.isEqual(expected, actual)
-    }
 
     /** Generates a 4-character alphanumeric endpoint ID matching Nearby Connections format. */
     fun generateEndpointId(): String = buildString(4) {

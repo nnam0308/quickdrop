@@ -79,7 +79,6 @@ object QuickShareFrames {
         endpointName: String,
         deviceType: DeviceType = DeviceType.PHONE,
         nonce: Int = random.nextInt(Int.MAX_VALUE),
-        endpointInfoSalt: ByteArray? = null,
     ): ByteArray = ProtobufWriter.write {
         writeEnum(1, 1) // version = V1
         writeMessage(2) { // v1
@@ -95,7 +94,6 @@ object QuickShareFrames {
                         displayName = endpointName,
                         deviceType = deviceType,
                         visible = true,
-                        randomBytes = endpointInfoSalt,
                     )
                 )
                 writeInt32(8, 5000, writeDefault = true) // keep_alive_interval_millis

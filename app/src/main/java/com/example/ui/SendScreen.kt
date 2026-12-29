@@ -197,7 +197,6 @@ fun SendScreen(
                         text = visibilitySubtitle(
                             settings.visibilityMode,
                             settings.isCurrentlyVisible,
-                            settings.signedInEmail,
                         ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

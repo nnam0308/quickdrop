@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">QuickDrop</string>
+    <string name="screen_title">QuickDrop</string>
+
+    <string name="nav_receive">받기</string>
+    <string name="nav_send">보내기</string>
+    <string name="nav_settings">설정</string>
+    <string name="cd_back">뒤로</string>
+    <string name="cd_help">도움말</string>
+    <string name="cd_qr_code">QR 코드 표시</string>
+    <string name="cd_device_avatar">기기 아바타</string>
+    <string name="cd_visibility_badge">공개 상태 표시</string>
+    <string name="cd_select_files">공유할 파일 선택</string>
+    <string name="cd_ready_to_receive">수신 준비 애니메이션</string>
+
+    <string name="section_device_name">보낼 때/받을 때 표시되는 기기 이름</string>
+    <string name="section_shared_with_you">나와 공유됨</string>
+    <string name="section_send_nearby">주변 기기에 보내기</string>
+
+    <string name="visibility_temp_everyone">10분 동안 모두</string>
+    <string name="visibility_always">모두에게 공개</string>
+    <string name="visibility_hidden">주변 기기에서 숨김</string>
+
+    <string name="card_choose_files_title">공유할 파일 선택</string>
+    <string name="card_choose_files_empty">선택된 파일 없음</string>
+    <string name="action_select">선택</string>
+    <string name="action_change">변경</string>
+    <string name="action_clear">지우기</string>
+    <string name="nearby_searching">주변 기기 검색 중…</string>
+    <string name="nearby_empty_title">주변 기기를 찾을 수 없음</string>
+    <string name="nearby_empty_hint">두 기기가 같은 Wi-Fi에 연결되어 있고 Bluetooth가 켜져 있으며 Quick Share가 모두로 설정되어 있는지 확인하세요.</string>
+    <string name="nearby_ble_named_hint">%1$s에서 Bluetooth 신호가 감지되었습니다 — 같은 Wi-Fi에서 Quick Share를 모두로 설정하거나 QR 코드를 사용하세요.</string>
+    <string name="nearby_ble_detected_hint">주변 휴대전화 신호 감지됨(%1$d) — 같은 Wi-Fi에서 Quick Share를 모두로 설정하거나 QR 코드를 사용하세요.</string>
+    <string name="nearby_bluetooth_off_hint">Bluetooth가 꺼져 있습니다 — 주변 Android 휴대전화를 깨우려면 Bluetooth를 켜세요.</string>
+    <string name="action_retry">다시 스캔</string>
+    <string name="device_type_phone">휴대전화</string>
+    <string name="device_type_tablet">태블릿</string>
+    <string name="device_type_laptop">PC</string>
+    <string name="device_type_unknown">기기</string>
+
+    <string name="card_selected_files_title">선택한 파일</string>
+    <string name="action_clear_files">파일 지우기</string>
+    <string name="cd_expand_files">선택한 파일 보기</string>
+    <string name="cd_collapse_files">선택한 파일 숨기기</string>
+    <string name="send_status_connecting">연결 중…</string>
+    <string name="send_status_exchanging_keys">확인 중…</string>
+    <string name="send_status_waiting">대기 중…</string>
+    <string name="send_status_pin">PIN: %1$s</string>
+    <string name="send_status_sending">보내는 중…</string>
+    <string name="send_inline_progress">%1$d%% • %2$s/s</string>
+    <string name="send_tap_to_cancel">탭하여 취소</string>
+
+    <plurals name="selected_items_summary">
+        <item quantity="other">%1$d개 항목 • %2$s</item>
+    </plurals>
+    <plurals name="selected_items_count">
+        <item quantity="other">%1$d개 파일</item>
+    </plurals>
+
+    <string name="ready_to_receive">받을 준비 완료</string>
+    <string name="receiving_hidden_title">공개 상태 꺼짐</string>
+    <string name="receiving_hidden_hint">위의 기기 카드를 탭하여 공개 상태를 켜세요</string>
+    <string name="turn_on_visibility">공개 상태 켜기</string>
+
+    <string name="picker_title">공유할 항목 선택</string>
+    <string name="picker_files">파일</string>
+    <string name="picker_files_desc">파일, 사진 또는 동영상 하나 이상 선택</string>
+    <string name="picker_folder">폴더</string>
+    <string name="picker_folder_desc">전체 하위 폴더 구조 유지</string>
+    <string name="picker_text_link">텍스트 또는 링크</string>
+    <string name="picker_text_link_desc">텍스트나 URL을 붙여넣어 빠르게 보내기</string>
+    <string name="text_dialog_title">텍스트 또는 링크 공유</string>
+    <string name="text_dialog_hint">텍스트 또는 https:// 링크 입력</string>
+    <string name="action_add">추가</string>
+    <string name="action_cancel">취소</string>
+
+    <string name="incoming_title">공유 요청</string>
+    <string name="incoming_from">%1$s님이 공유하려고 합니다</string>
+    <string name="receive_accept_prompt">요청을 수락하시겠습니까?</string>
+    <string name="receive_declined">전송이 거절됨</string>
+    <string name="receive_cancelled_by_sender">보낸 사람이 전송을 취소했습니다</string>
+    <string name="receive_completed">받기 완료</string>
+    <string name="receive_receiving_pct">받는 중… %1$d%%</string>
+    <string name="action_remove_card">닫기</string>
+    <string name="pin_label">PIN 코드 확인</string>
+    <string name="action_accept">수락</string>
+    <string name="action_decline">거절</string>
+    <string name="transfer_sending">%1$s에 보내는 중</string>
+    <string name="transfer_receiving">%1$s에서 받는 중</string>
+    <string name="transfer_speed_eta">%1$s/s • %2$s 남음</string>
+    <string name="transfer_complete_title">전송 완료</string>
+    <string name="transfer_complete_sent">%1$s에 보냈습니다</string>
+    <string name="transfer_complete_received">%1$s에서 받았습니다</string>
+    <string name="transfer_checksum_verified">SHA-256 확인됨</string>
+    <string name="action_open_file">파일 열기</string>
+    <string name="action_done">완료</string>
+    <string name="transfer_error_title">전송 실패</string>
+    <string name="action_dismiss">닫기</string>
+    <string name="no_lan_port_error">같은 Wi-Fi LAN에 연결하거나 QR 코드를 스캔하여 보내세요.</string>
+
+    <plurals name="offer_item_image">
+        <item quantity="other">이미지 %1$d장 (%2$s)</item>
+    </plurals>
+    <plurals name="offer_item_video">
+        <item quantity="other">동영상 %1$d개 (%2$s)</item>
+    </plurals>
+    <plurals name="offer_item_audio">
+        <item quantity="other">오디오 파일 %1$d개 (%2$s)</item>
+    </plurals>
+    <plurals name="offer_item_generic">
+        <item quantity="other">파일 %1$d개 (%2$s)</item>
+    </plurals>
+    <plurals name="offer_item_link">
+        <item quantity="other">링크 %1$d개</item>
+    </plurals>
+    <plurals name="offer_item_text">
+        <item quantity="other">텍스트 %1$d개</item>
+    </plurals>
+
+    <string name="settings_title">설정</string>
+    <string name="settings_device_name">기기 이름</string>
+    <string name="settings_theme">테마</string>
+    <string name="theme_light">라이트</string>
+    <string name="theme_dark">다크</string>
+    <string name="theme_system">시스템 설정 따름</string>
+    <string name="settings_visibility">공개 상태</string>
+    <string name="settings_visibility_hidden">숨김</string>
+    <string name="settings_visibility_always">모두</string>
+    <string name="settings_visibility_always_desc">주변의 모든 사람</string>
+    <string name="settings_visibility_10min">10분 동안 모두</string>
+    <string name="settings_visibility_10min_desc">10분 동안 주변의 모든 사람</string>
+    <string name="settings_save_location">저장 위치</string>
+    <string name="settings_default_downloads">Downloads/QuickDrop (기본값)</string>
+    <string name="settings_change_folder">폴더 선택</string>
+    <string name="settings_reset_folder">초기화</string>
+    <string name="settings_language">언어</string>
+    <string name="settings_language_count">%1$d개 언어 지원</string>
+    <string name="language_search_hint">언어 검색…</string>
+    <string name="language_search_empty">일치하는 언어 없음</string>
+    <string name="lang_system">시스템 설정 따름</string>
+    <string name="settings_floating_popup">플로팅 확인 팝업</string>
+    <string name="settings_floating_popup_enabled">사용 중 — QuickDrop이 백그라운드이거나 닫혀 있을 때 상태 표시줄 아래로 내려옵니다.</string>
+    <string name="settings_floating_popup_missing">백그라운드 또는 종료 시 플로팅 확인 팝업을 표시하려면 다른 앱 위에 표시를 허용하세요.</string>
+    <string name="action_allow_overlay">켜기</string>
+    <string name="action_overlay_enabled">사용 중</string>
+    <string name="action_save">저장</string>
+
+    <string name="perm_banner_title">기기 검색에 필요한 권한</string>
+    <string name="perm_banner_body">주변 Quick Share 기기를 찾으려면 로컬 네트워크, Wi-Fi, Bluetooth 및 알림 권한이 필요합니다.</string>
+    <string name="overlay_banner_title">플로팅 확인 팝업 켜기</string>
+    <string name="overlay_banner_body">앱이 닫혀 있거나 백그라운드일 때 상태 표시줄 아래로 요청이 표시되도록 다른 앱 위에 표시를 허용하세요.</string>
+    <string name="perm_grant_button">허용</string>
+    <string name="perm_dialog_title">주변 액세스 허용</string>
+    <string name="perm_dialog_body">QuickDrop은 Google Play 서비스 없이 100% 로컬로 작동합니다. 기기 검색 및 파일 수신을 위해 로컬 네트워크, 주변 Wi-Fi, Bluetooth 및 알림을 사용합니다.</string>
+    <string name="perm_open_settings">설정 열기</string>
+
+    <string name="qr_title">QR 코드로 공유</string>
+    <string name="qr_subtitle">다른 QuickDrop 기기가 Wi-Fi LAN으로 직접 연결할 수 있습니다.</string>
+    <string name="qr_no_wifi">로컬 페어링 QR 코드를 생성하려면 Wi-Fi에 연결하세요.</string>
+    <string name="qr_endpoint_label">%1$s • %2$s:%3$d</string>
+
+    <string name="help_title">QuickDrop 정보</string>
+    <string name="help_body">QuickDrop은 Google Play 서비스 없이 Quick Share 검색 및 UKEY2 암호화 전송을 구현합니다.\n\n• mDNS 기반 Wi-Fi LAN (_FC9F5ED42C8A._tcp.)\n• Samsung, Google, Windows Quick Share 호환\n• BLE 웨이크업 및 Wi-Fi Direct 대체\n• 글꼴: Google Sans Flex (OFL 1.1, ROND=100)\n• 아이콘: Material Symbols Rounded</string>
+    <string name="action_close">닫기</string>
+
+    <string name="share_sheet_title">QuickDrop으로 공유</string>
+    <string name="share_sheet_subtitle">주변 기기를 탭하여 보내기</string>
+    <string name="share_sheet_open_app">QuickDrop 열기</string>
+    <string name="shared_text_title">공유된 텍스트</string>
+    <string name="shared_link_title">공유된 링크</string>
+</resources>

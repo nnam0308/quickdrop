@@ -75,6 +75,12 @@ object MaterialSymbols {
     const val SWAP_HORIZ = "\uE8D4"
     const val VERIFIED_USER = "\uE8E8"
     const val ERROR = "\uE000"
+    const val DARK_MODE = "\uE51C"
+    const val LIGHT_MODE = "\uE518"
+    const val BRIGHTNESS_AUTO = "\uE1AB"
+    const val PALETTE = "\uE40A"
+    const val SEARCH = "\uE8B6"
+    const val CHEVRON_RIGHT = "\uE5CC"
 }
 
 /**

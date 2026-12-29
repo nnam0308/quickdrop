@@ -152,7 +152,7 @@ fun ReceiveScreen(
                     )
                     Spacer(Modifier.height(2.dp))
                     Text(
-                        text = visibilitySubtitle(settings.visibilityMode, isVisible, settings.signedInEmail),
+                        text = visibilitySubtitle(settings.visibilityMode, isVisible),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -802,11 +802,8 @@ private fun PulsingReceiveBadge() {
 fun visibilitySubtitle(
     mode: VisibilityMode,
     isCurrentlyVisible: Boolean,
-    signedInEmail: String? = null,
 ): String = when {
     !isCurrentlyVisible || mode == VisibilityMode.HIDDEN -> stringResource(R.string.visibility_hidden)
-    mode == VisibilityMode.YOUR_DEVICES && !signedInEmail.isNullOrBlank() ->
-        stringResource(R.string.visibility_your_devices_summary, signedInEmail)
     mode == VisibilityMode.EVERYONE_10_MIN -> stringResource(R.string.visibility_temp_everyone)
     else -> stringResource(R.string.visibility_always)
 }

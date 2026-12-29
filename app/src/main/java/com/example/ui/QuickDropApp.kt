@@ -1,18 +1,24 @@
 package com.example.ui
 
-import android.accounts.AccountManager
 import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -28,15 +34,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
@@ -48,18 +51,22 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -85,18 +92,35 @@ fun QuickDropApp(
     val transferState by viewModel.transferState.collectAsStateWithLifecycle()
     val missingPerms by viewModel.missingPermissions.collectAsStateWithLifecycle()
     val qrState by viewModel.qrState.collectAsStateWithLifecycle()
-    val microgReleaseState by viewModel.microgReleaseState.collectAsStateWithLifecycle()
 
     var showPickerSheet by remember { mutableStateOf(false) }
     var showTextDialog by remember { mutableStateOf(false) }
     var showHelpDialog by remember { mutableStateOf(false) }
     var showPermissionDialog by remember { mutableStateOf(false) }
-    var showMicroGMissingDialog by remember { mutableStateOf(false) }
-    var showSignInErrorDialog by remember { mutableStateOf(false) }
-    var showProfileDialog by remember { mutableStateOf(false) }
-    var pendingYourDevicesAfterSignIn by remember { mutableStateOf(false) }
+    var showLanguageSheet by remember { mutableStateOf(false) }
     var canDrawOverlays by remember { mutableStateOf(Settings.canDrawOverlays(context)) }
     val lifecycleOwner = LocalLifecycleOwner.current
+    val scrollState = rememberScrollState()
+    var titleBottomPx by remember { mutableFloatStateOf(0f) }
+
+    val showHeaderTitle by remember {
+        derivedStateOf {
+            titleBottomPx > 0f && scrollState.value >= (titleBottomPx - 8f).coerceAtLeast(1f)
+        }
+    }
+    val headerBgColor by animateColorAsState(
+        targetValue = if (scrollState.value > 4) {
+            MaterialTheme.colorScheme.surfaceContainerLow
+        } else {
+            MaterialTheme.colorScheme.background
+        },
+        animationSpec = tween(180),
+        label = "sticky_header_bg",
+    )
+
+    LaunchedEffect(tab) {
+        scrollState.scrollTo(0)
+    }
 
     DisposableEffect(lifecycleOwner, context) {
         val observer = LifecycleEventObserver { _, event ->
@@ -123,62 +147,6 @@ fun QuickDropApp(
                         data = Uri.fromParts("package", context.packageName, null)
                     }
                 )
-            }
-        }
-    }
-
-    fun openManageGoogleAccount() {
-        if (!MicroGAuthHelper.isMicroGReInstalled(context)) {
-            showMicroGMissingDialog = true
-            return
-        }
-        val intent = MicroGAuthHelper.buildManageAccountIntent(context, settings.signedInEmail)
-        if (intent == null) {
-            showMicroGMissingDialog = true
-            return
-        }
-        runCatching {
-            context.startActivity(intent)
-        }.onFailure {
-            val fallback = context.packageManager.getLaunchIntentForPackage(MicroGAuthHelper.MICROG_RE_PACKAGE)
-            if (fallback != null) {
-                runCatching { context.startActivity(fallback) }
-                    .onFailure { showSignInErrorDialog = true }
-            } else {
-                showSignInErrorDialog = true
-            }
-        }
-    }
-
-    val accountChooserLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.StartActivityForResult(),
-    ) { result ->
-        val enableYourDevices = pendingYourDevicesAfterSignIn
-        pendingYourDevicesAfterSignIn = false
-        if (result.resultCode == Activity.RESULT_OK) {
-            val email = result.data?.getStringExtra(AccountManager.KEY_ACCOUNT_NAME)
-            if (!email.isNullOrBlank()) {
-                viewModel.updateSignedInEmail(email, enableYourDevices = enableYourDevices)
-            }
-        }
-    }
-
-    fun launchMicroGSignIn(enableYourDevices: Boolean) {
-        pendingYourDevicesAfterSignIn = enableYourDevices
-        if (!MicroGAuthHelper.isMicroGReInstalled(context)) {
-            showMicroGMissingDialog = true
-            return
-        }
-        val launched = runCatching {
-            accountChooserLauncher.launch(MicroGAuthHelper.buildSignInIntent(context))
-        }.isSuccess
-        if (!launched) {
-            val fallbackIntent = context.packageManager.getLaunchIntentForPackage(MicroGAuthHelper.MICROG_RE_PACKAGE)
-            if (fallbackIntent != null) {
-                runCatching { context.startActivity(fallbackIntent) }
-                    .onFailure { showSignInErrorDialog = true }
-            } else {
-                showSignInErrorDialog = true
             }
         }
     }
@@ -311,49 +279,70 @@ fun QuickDropApp(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxHeight()
-                        .verticalScroll(rememberScrollState())
-                        .padding(bottom = innerPadding.calculateBottomPadding() + 16.dp),
+                        .fillMaxHeight(),
                 ) {
-                    Column(
+                    // Fixed (sticky) header bar — never scrolls away
+                    Surface(
+                        color = headerBgColor,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .widthIn(max = 600.dp)
-                            .padding(bottom = 12.dp),
+                            .testTag("sticky_top_header"),
                     ) {
-                        // Top bar: tonal circular back button (left), help (?) & profile avatar (right)
-                        Row(
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 10.dp),
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Surface(
-                                shape = CircleShape,
-                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            ) {
-                                IconButton(
-                                    onClick = {
-                                        if (tab != QuickDropTab.RECEIVE) viewModel.selectTab(QuickDropTab.RECEIVE)
-                                        else onExit()
-                                    },
-                                    modifier = Modifier.testTag("top_back_button"),
-                                ) {
-                                    SymbolIcon(
-                                        symbol = MaterialSymbols.ARROW_BACK,
-                                        contentDescription = stringResource(R.string.cd_back),
-                                        tint = MaterialTheme.colorScheme.onSurface,
-                                        size = 24.dp,
-                                        autoMirrorInRtl = true,
-                                    )
-                                }
-                            }
-
                             Row(
+                                horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .widthIn(max = 600.dp)
+                                    .padding(horizontal = 16.dp, vertical = 10.dp),
                             ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.weight(1f),
+                                ) {
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    ) {
+                                        IconButton(
+                                            onClick = {
+                                                if (tab != QuickDropTab.RECEIVE) viewModel.selectTab(QuickDropTab.RECEIVE)
+                                                else onExit()
+                                            },
+                                            modifier = Modifier.testTag("top_back_button"),
+                                        ) {
+                                            SymbolIcon(
+                                                symbol = MaterialSymbols.ARROW_BACK,
+                                                contentDescription = stringResource(R.string.cd_back),
+                                                tint = MaterialTheme.colorScheme.onSurface,
+                                                size = 24.dp,
+                                                autoMirrorInRtl = true,
+                                            )
+                                        }
+                                    }
+
+                                    AnimatedVisibility(
+                                        visible = showHeaderTitle,
+                                        enter = fadeIn(tween(180)) + slideInHorizontally(tween(220)) { -it / 4 },
+                                        exit = fadeOut(tween(140)) + slideOutHorizontally(tween(160)) { -it / 4 },
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.screen_title),
+                                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Medium),
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier
+                                                .padding(start = 14.dp, end = 8.dp)
+                                                .testTag("sticky_header_title"),
+                                        )
+                                    }
+                                }
+
                                 IconButton(
                                     onClick = { showHelpDialog = true },
                                     modifier = Modifier.testTag("top_help_button"),
@@ -365,188 +354,176 @@ fun QuickDropApp(
                                         size = 26.dp,
                                     )
                                 }
-                                IconButton(
-                                    onClick = { showProfileDialog = true },
-                                    modifier = Modifier.testTag("header_profile_button"),
+                            }
+                        }
+                    }
+
+                    // Scrollable content below the fixed header
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .verticalScroll(scrollState)
+                            .padding(bottom = innerPadding.calculateBottomPadding() + 16.dp),
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .widthIn(max = 600.dp)
+                                .padding(bottom = 12.dp),
+                        ) {
+                            // Large left-aligned app title — tracked so when it scrolls under the header,
+                            // the title appears next to the Back button
+                            Text(
+                                text = stringResource(R.string.screen_title),
+                                style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Medium),
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier
+                                    .padding(horizontal = 20.dp, vertical = 12.dp)
+                                    .onGloballyPositioned { coords ->
+                                        titleBottomPx = coords.positionInParent().y + coords.size.height
+                                    },
+                            )
+
+                            // Soft permission banner if permissions are missing
+                            if (missingPerms.isNotEmpty()) {
+                                Surface(
+                                    shape = RoundedCornerShape(22.dp),
+                                    color = MaterialTheme.colorScheme.secondaryContainer,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp)
+                                        .padding(bottom = 14.dp)
+                                        .testTag("permission_banner"),
                                 ) {
-                                    Box(
-                                        contentAlignment = Alignment.Center,
-                                        modifier = Modifier
-                                            .size(36.dp)
-                                            .clip(CircleShape)
-                                            .background(MaterialTheme.colorScheme.primaryContainer),
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                                     ) {
-                                        val email = settings.signedInEmail
-                                        if (!email.isNullOrBlank()) {
+                                        Column(modifier = Modifier.weight(1f)) {
                                             Text(
-                                                text = FormatUtils.initialLetter(email),
-                                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                text = stringResource(R.string.perm_banner_title),
+                                                style = MaterialTheme.typography.labelLarge,
+                                                color = MaterialTheme.colorScheme.onSecondaryContainer,
                                             )
-                                        } else {
-                                            SymbolIcon(
-                                                symbol = MaterialSymbols.PERSON,
-                                                contentDescription = stringResource(R.string.cd_profile_avatar),
-                                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                                size = 20.dp,
+                                            Text(
+                                                text = stringResource(R.string.perm_banner_body),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSecondaryContainer,
                                             )
+                                        }
+                                        Spacer(Modifier.width(8.dp))
+                                        TextButton(
+                                            onClick = { showPermissionDialog = true },
+                                            modifier = Modifier.testTag("permission_banner_allow"),
+                                        ) {
+                                            Text(stringResource(R.string.perm_grant_button))
                                         }
                                     }
                                 }
                             }
-                        }
 
-                        // Large left-aligned app title
-                        Text(
-                            text = stringResource(R.string.screen_title),
-                            style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Medium),
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
-                        )
-
-                        // Soft permission banner if permissions are missing
-                        if (missingPerms.isNotEmpty()) {
-                            Surface(
-                                shape = RoundedCornerShape(22.dp),
-                                color = MaterialTheme.colorScheme.secondaryContainer,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp)
-                                    .padding(bottom = 14.dp)
-                                    .testTag("permission_banner"),
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                            // Soft overlay banner if floating popup permission is not granted yet
+                            if (!canDrawOverlays) {
+                                Surface(
+                                    shape = RoundedCornerShape(22.dp),
+                                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp)
+                                        .padding(bottom = 14.dp)
+                                        .testTag("overlay_permission_banner"),
                                 ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = stringResource(R.string.perm_banner_title),
-                                            style = MaterialTheme.typography.labelLarge,
-                                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                        )
-                                        Text(
-                                            text = stringResource(R.string.perm_banner_body),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                        )
-                                    }
-                                    Spacer(Modifier.width(8.dp))
-                                    TextButton(
-                                        onClick = { showPermissionDialog = true },
-                                        modifier = Modifier.testTag("permission_banner_allow"),
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                                     ) {
-                                        Text(stringResource(R.string.perm_grant_button))
-                                    }
-                                }
-                            }
-                        }
-
-                        // Soft overlay banner if floating popup permission is not granted yet
-                        if (!canDrawOverlays) {
-                            Surface(
-                                shape = RoundedCornerShape(22.dp),
-                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp)
-                                    .padding(bottom = 14.dp)
-                                    .testTag("overlay_permission_banner"),
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = stringResource(R.string.overlay_banner_title),
-                                            style = MaterialTheme.typography.labelLarge,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                        )
-                                        Text(
-                                            text = stringResource(R.string.overlay_banner_body),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                    Spacer(Modifier.width(8.dp))
-                                    TextButton(
-                                        onClick = { openOverlayPermissionSettings() },
-                                        modifier = Modifier.testTag("overlay_permission_banner_allow"),
-                                    ) {
-                                        Text(stringResource(R.string.action_allow_overlay))
-                                    }
-                                }
-                            }
-                        }
-
-                        Spacer(Modifier.height(6.dp))
-
-                        AnimatedContent(
-                            targetState = tab,
-                            transitionSpec = { fadeIn() togetherWith fadeOut() },
-                            label = "tab_content",
-                        ) { activeTab ->
-                            when (activeTab) {
-                                QuickDropTab.RECEIVE -> ReceiveScreen(
-                                    settings = settings,
-                                    onOpenSettings = { viewModel.selectTab(QuickDropTab.SETTINGS) },
-                                    onEnableVisibility = {
-                                        if (missingPerms.isNotEmpty()) {
-                                            showPermissionDialog = true
-                                        } else {
-                                            viewModel.updateVisibilityMode(VisibilityMode.EVERYONE_10_MIN)
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = stringResource(R.string.overlay_banner_title),
+                                                style = MaterialTheme.typography.labelLarge,
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                            )
+                                            Text(
+                                                text = stringResource(R.string.overlay_banner_body),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
                                         }
-                                    },
-                                    transferState = transferState,
-                                    onAcceptIncoming = { viewModel.respondIncoming(true) },
-                                    onDeclineIncoming = { viewModel.respondIncoming(false) },
-                                    onCancelTransfer = { viewModel.cancelTransfer() },
-                                    onOpenFile = { viewModel.openFile(it) },
-                                    onDismissTransfer = { viewModel.dismissTransferResult() },
-                                )
-                                QuickDropTab.SEND -> SendScreen(
-                                    settings = settings,
-                                    selectedItems = selectedItems,
-                                    endpoints = endpoints,
-                                    isDiscovering = isDiscovering,
-                                    transferState = transferState,
-                                    onOpenSettings = { viewModel.selectTab(QuickDropTab.SETTINGS) },
-                                    onOpenPicker = { showPickerSheet = true },
-                                    onClearItems = { viewModel.clearSelectedItems() },
-                                    onOpenQr = { viewModel.openQrSheet() },
-                                    onRetryScan = {
-                                        if (missingPerms.isNotEmpty()) showPermissionDialog = true
-                                        else viewModel.startDiscovery()
-                                    },
-                                    onEndpointClick = { ep -> viewModel.sendToEndpoint(ep, noLanPortMsg) },
-                                    onCancelTransfer = { viewModel.cancelTransfer() },
-                                    nearbyPhoneSignalCount = nearbyPhoneSignalCount,
-                                    nearbyBlePhoneNames = nearbyBlePhoneNames,
-                                    isBluetoothEnabled = isBluetoothEnabled,
-                                )
-                                QuickDropTab.SETTINGS -> SettingsScreen(
-                                    settings = settings,
-                                    onSignInClick = { launchMicroGSignIn(enableYourDevices = false) },
-                                    onSignOutClick = { viewModel.updateSignedInEmail(null) },
-                                    onManageGoogleAccountClick = { openManageGoogleAccount() },
-                                    onSaveDeviceName = { viewModel.updateDeviceName(it) },
-                                    onSelectVisibility = { mode ->
-                                        if (mode == VisibilityMode.YOUR_DEVICES && settings.signedInEmail.isNullOrBlank()) {
-                                            launchMicroGSignIn(enableYourDevices = true)
-                                        } else {
+                                        Spacer(Modifier.width(8.dp))
+                                        TextButton(
+                                            onClick = { openOverlayPermissionSettings() },
+                                            modifier = Modifier.testTag("overlay_permission_banner_allow"),
+                                        ) {
+                                            Text(stringResource(R.string.action_allow_overlay))
+                                        }
+                                    }
+                                }
+                            }
+
+                            Spacer(Modifier.height(6.dp))
+
+                            AnimatedContent(
+                                targetState = tab,
+                                transitionSpec = { fadeIn() togetherWith fadeOut() },
+                                label = "tab_content",
+                            ) { activeTab ->
+                                when (activeTab) {
+                                    QuickDropTab.RECEIVE -> ReceiveScreen(
+                                        settings = settings,
+                                        onOpenSettings = { viewModel.selectTab(QuickDropTab.SETTINGS) },
+                                        onEnableVisibility = {
+                                            if (missingPerms.isNotEmpty()) {
+                                                showPermissionDialog = true
+                                            } else {
+                                                viewModel.updateVisibilityMode(VisibilityMode.EVERYONE_10_MIN)
+                                            }
+                                        },
+                                        transferState = transferState,
+                                        onAcceptIncoming = { viewModel.respondIncoming(true) },
+                                        onDeclineIncoming = { viewModel.respondIncoming(false) },
+                                        onCancelTransfer = { viewModel.cancelTransfer() },
+                                        onOpenFile = { viewModel.openFile(it) },
+                                        onDismissTransfer = { viewModel.dismissTransferResult() },
+                                    )
+                                    QuickDropTab.SEND -> SendScreen(
+                                        settings = settings,
+                                        selectedItems = selectedItems,
+                                        endpoints = endpoints,
+                                        isDiscovering = isDiscovering,
+                                        transferState = transferState,
+                                        onOpenSettings = { viewModel.selectTab(QuickDropTab.SETTINGS) },
+                                        onOpenPicker = { showPickerSheet = true },
+                                        onClearItems = { viewModel.clearSelectedItems() },
+                                        onOpenQr = { viewModel.openQrSheet() },
+                                        onRetryScan = {
+                                            if (missingPerms.isNotEmpty()) showPermissionDialog = true
+                                            else viewModel.startDiscovery()
+                                        },
+                                        onEndpointClick = { ep -> viewModel.sendToEndpoint(ep, noLanPortMsg) },
+                                        onCancelTransfer = { viewModel.cancelTransfer() },
+                                        nearbyPhoneSignalCount = nearbyPhoneSignalCount,
+                                        nearbyBlePhoneNames = nearbyBlePhoneNames,
+                                        isBluetoothEnabled = isBluetoothEnabled,
+                                    )
+                                    QuickDropTab.SETTINGS -> SettingsScreen(
+                                        settings = settings,
+                                        onSaveDeviceName = { viewModel.updateDeviceName(it) },
+                                        onSelectThemeMode = { viewModel.updateThemeMode(it) },
+                                        onSelectVisibility = { mode ->
                                             if (mode != VisibilityMode.HIDDEN && missingPerms.isNotEmpty()) {
                                                 showPermissionDialog = true
                                             }
                                             viewModel.updateVisibilityMode(mode)
-                                        }
-                                    },
-                                    onPickSaveFolder = { saveFolderPicker.launch(null) },
-                                    onResetSaveFolder = { viewModel.updateSaveDirectory(null) },
-                                    onSelectLanguage = { viewModel.updateLanguage(it) },
-                                    canDrawOverlays = canDrawOverlays,
-                                    onRequestOverlayPermission = { openOverlayPermissionSettings() },
-                                )
+                                        },
+                                        onPickSaveFolder = { saveFolderPicker.launch(null) },
+                                        onResetSaveFolder = { viewModel.updateSaveDirectory(null) },
+                                        onOpenLanguagePicker = { showLanguageSheet = true },
+                                        canDrawOverlays = canDrawOverlays,
+                                        onRequestOverlayPermission = { openOverlayPermissionSettings() },
+                                    )
+                                }
                             }
                         }
                     }
@@ -571,6 +548,20 @@ fun QuickDropApp(
                 viewModel.addSharedTextOrLink(text, sharedTextTitle, sharedLinkTitle)
                 viewModel.startDiscovery()
             },
+        )
+    }
+
+    if (showLanguageSheet) {
+        LanguagePickerBottomSheet(
+            selectedTag = settings.languageTag,
+            onSelectLanguage = { tag ->
+                viewModel.updateLanguage(tag) {
+                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                        context.findActivity()?.recreate()
+                    }
+                }
+            },
+            onDismiss = { showLanguageSheet = false },
         )
     }
 
@@ -601,60 +592,6 @@ fun QuickDropApp(
         HelpDialog(onDismiss = { showHelpDialog = false })
     }
 
-    if (showProfileDialog) {
-        AccountProfileDialog(
-            signedInEmail = settings.signedInEmail,
-            onManageGoogleAccount = { openManageGoogleAccount() },
-            onSignInOrSwitch = { launchMicroGSignIn(enableYourDevices = false) },
-            onSignOut = { viewModel.updateSignedInEmail(null) },
-            onDismiss = { showProfileDialog = false },
-        )
-    }
-
-    if (showMicroGMissingDialog) {
-        MicroGMissingDialog(
-            onDownload = {
-                showMicroGMissingDialog = false
-                viewModel.loadLatestMicroGRelease()
-            },
-            onDismiss = {
-                pendingYourDevicesAfterSignIn = false
-                showMicroGMissingDialog = false
-            },
-        )
-    }
-
-    microgReleaseState?.let { state ->
-        MicroGReleasesBottomSheet(
-            state = state,
-            onDownloadAsset = { asset ->
-                runCatching {
-                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(asset.downloadUrl)))
-                }
-            },
-            onOpenGitHub = { url ->
-                runCatching {
-                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                }
-            },
-            onRetry = { viewModel.loadLatestMicroGRelease() },
-            onDismiss = { viewModel.clearMicroGReleaseState() },
-        )
-    }
-
-    if (showSignInErrorDialog) {
-        AlertDialog(
-            onDismissRequest = { showSignInErrorDialog = false },
-            title = { Text(stringResource(R.string.settings_account)) },
-            text = { Text(stringResource(R.string.microg_signin_failed)) },
-            confirmButton = {
-                Button(onClick = { showSignInErrorDialog = false }) {
-                    Text(stringResource(R.string.action_close))
-                }
-            },
-        )
-    }
-
     TransferStateOverlays(
         transferState = transferState,
         showInlineSendProgress = tab == QuickDropTab.SEND,
@@ -665,4 +602,10 @@ fun QuickDropApp(
         onOpenFile = { viewModel.openFile(it) },
         onDismiss = { viewModel.dismissTransferResult() },
     )
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }

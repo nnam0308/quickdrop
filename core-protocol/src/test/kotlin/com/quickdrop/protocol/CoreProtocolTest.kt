@@ -476,34 +476,12 @@ class CoreProtocolTest {
     }
 
     @Test
-    fun `EndpointInfoCodec account salt matches same normalized email and rejects mismatches or blanks`() {
-        val salt = EndpointInfoCodec.encodeAccountSalt("  User@Example.COM ")
-        assertNotNull(salt)
-        assertEquals(16, salt!!.size)
-        assertArrayEquals(salt, EndpointInfoCodec.encodeAccountSalt("user@example.com"))
-        assertEquals(null, EndpointInfoCodec.encodeAccountSalt(null))
-        assertEquals(null, EndpointInfoCodec.encodeAccountSalt("   "))
-
-        val reqWithEmail = QuickShareFrames.encodeConnectionRequest(
-            endpointId = "QD01",
-            endpointName = "QuickDrop A",
-            deviceType = DeviceType.PHONE,
-            endpointInfoSalt = salt,
-        )
-        val reqTop = ProtobufReader(reqWithEmail).readFieldMap()
-        val reqV1 = ProtobufReader(reqTop[2]!!.first().bytesValue).readFieldMap()
-        val reqMsg = ProtobufReader(reqV1[2]!!.first().bytesValue).readFieldMap()
-        val rawInfo = reqMsg[6]!!.first().bytesValue
-
-        assertTrue(EndpointInfoCodec.matchesAccountEmail(rawInfo, "user@example.com"))
-        assertTrue(EndpointInfoCodec.matchesAccountEmail(rawInfo, " USER@example.com\n"))
-        assertTrue(!EndpointInfoCodec.matchesAccountEmail(rawInfo, "other@example.com"))
-        assertTrue(!EndpointInfoCodec.matchesAccountEmail(rawInfo, null))
-        assertTrue(!EndpointInfoCodec.matchesAccountEmail(rawInfo, ""))
-
-        // Random-salt request must never match a signed-in email
-        val randomRaw = EndpointInfoCodec.encodeRawEndpointInfo("Stranger", DeviceType.PHONE, visible = true)
-        assertTrue(!EndpointInfoCodec.matchesAccountEmail(randomRaw, "user@example.com"))
+    fun `SupportedLanguages contains over 100 unique valid language tags`() {
+        val tags = SupportedLanguages.ALL_TAGS
+        assertTrue("Expected at least 100 languages, got ${tags.size}", tags.size >= 100)
+        assertEquals("Language tags must be unique", tags.size, tags.toSet().size)
+        assertTrue(tags.all { it.isNotBlank() && !it.contains(' ') })
+        assertTrue(tags.contains("en") && tags.contains("vi") && tags.contains("ja") && tags.contains("zh-CN"))
     }
 
     @Test
