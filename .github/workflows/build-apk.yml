@@ -34,10 +34,10 @@ jobs:
             keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           fi
 
-      - name: Build Debug APK
+      - name: Build Debug APKs
         run: ./gradlew assembleDebug
 
-      - name: Prepare APK and Version Info
+      - name: Prepare APKs and Version Info
         id: app_info
         run: |
           VERSION=$(grep "versionName" app/build.gradle.kts | head -n 1 | cut -d '"' -f 2)
@@ -63,10 +63,32 @@ jobs:
           echo "is_pre=$IS_PRE" >> $GITHUB_OUTPUT
           echo "label=$LABEL" >> $GITHUB_OUTPUT
           
-          APK_PATH=$(find app/build/outputs/apk/debug -name "*.apk" | head -n 1)
-          NEW_APK="app/build/outputs/apk/debug/QuickDrop-v${SAFE_VERSION}.apk"
-          mv "$APK_PATH" "$NEW_APK"
-          echo "apk_path=$NEW_APK" >> $GITHUB_OUTPUT
+          OUT_DIR="release_apks"
+          mkdir -p "$OUT_DIR"
+          
+          # Đổi tên 5 file APK theo đúng kiến trúc
+          for apk in app/build/outputs/apk/debug/*.apk; do
+            filename=$(basename "$apk")
+            if [[ "$filename" == *"arm64-v8a"* ]]; then
+              cp "$apk" "$OUT_DIR/QuickDrop-v${SAFE_VERSION}-arm-v8a.apk"
+            elif [[ "$filename" == *"armeabi-v7a"* ]]; then
+              cp "$apk" "$OUT_DIR/QuickDrop-v${SAFE_VERSION}-armeabi-v7a.apk"
+            elif [[ "$filename" == *"x86_64"* ]]; then
+              cp "$apk" "$OUT_DIR/QuickDrop-v${SAFE_VERSION}-x86_64.apk"
+            elif [[ "$filename" == *"x86"* ]]; then
+              cp "$apk" "$OUT_DIR/QuickDrop-v${SAFE_VERSION}-x86.apk"
+            elif [[ "$filename" == *"universal"* ]]; then
+              cp "$apk" "$OUT_DIR/QuickDrop-v${SAFE_VERSION}-universal.apk"
+            fi
+          done
+
+          # Dự phòng nếu app thuần Kotlin không sinh file tách ABI, lấy bản universal/mặc định nhân bản đủ 5 tên
+          if [ -z "$(ls -A $OUT_DIR)" ]; then
+            DEFAULT_APK=$(find app/build/outputs/apk/debug -name "*.apk" | head -n 1)
+            for arch in "arm-v8a" "armeabi-v7a" "x86" "x86_64" "universal"; do
+              cp "$DEFAULT_APK" "$OUT_DIR/QuickDrop-v${SAFE_VERSION}-${arch}.apk"
+            done
+          fi
 
       - name: Get Changelog
         id: changelog
@@ -79,7 +101,7 @@ jobs:
           fi
           
           if [ -z "$LOGS" ]; then
-            LOGS="- Cập nhật hệ thống và tối ưu hiệu năng."
+            LOGS="- Cập nhật hệ thống và tối ưu hiệu năng (System updates and performance optimizations)."
           fi
           
           {
@@ -95,10 +117,10 @@ jobs:
           name: QuickDrop v${{ steps.app_info.outputs.version }}${{ steps.app_info.outputs.label }}
           prerelease: ${{ steps.app_info.outputs.is_pre }}
           body: |
-            ### 📋 Danh sách thay đổi & sửa lỗi
+            ### 📋 Danh sách thay đổi & sửa lỗi (Changelog & Bug Fixes)
             ${{ steps.changelog.outputs.notes }}
 
             ---
-            - **Phiên bản:** `${{ steps.app_info.outputs.version }}`
+            - **Phiên bản (Version):** `${{ steps.app_info.outputs.version }}`
             - **Mã phiên bản (Version Code):** `${{ steps.app_info.outputs.code }}`
-          files: ${{ steps.app_info.outputs.apk_path }}
+          files: release_apks/*.apk
