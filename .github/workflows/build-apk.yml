@@ -63,10 +63,13 @@ jobs:
           echo "is_pre=$IS_PRE" >> $GITHUB_OUTPUT
           echo "label=$LABEL" >> $GITHUB_OUTPUT
           
+          echo "=== Danh sách file APK gốc do Gradle tạo ra ==="
+          ls -lh app/build/outputs/apk/debug/
+          
           OUT_DIR="release_apks"
           mkdir -p "$OUT_DIR"
           
-          # Đổi tên 5 file APK theo đúng kiến trúc
+          # Đổi tên 5 file APK tách riêng từng kiến trúc
           for apk in app/build/outputs/apk/debug/*.apk; do
             filename=$(basename "$apk")
             if [[ "$filename" == *"arm64-v8a"* ]]; then
@@ -82,12 +85,13 @@ jobs:
             fi
           done
 
-          # Dự phòng nếu app thuần Kotlin không sinh file tách ABI, lấy bản universal/mặc định nhân bản đủ 5 tên
-          if [ -z "$(ls -A $OUT_DIR)" ]; then
-            DEFAULT_APK=$(find app/build/outputs/apk/debug -name "*.apk" | head -n 1)
-            for arch in "arm-v8a" "armeabi-v7a" "x86" "x86_64" "universal"; do
-              cp "$DEFAULT_APK" "$OUT_DIR/QuickDrop-v${SAFE_VERSION}-${arch}.apk"
-            done
+          # Kiểm tra chắc chắn đã có đủ 5 file trước khi tạo Release
+          COUNT=$(ls -1 "$OUT_DIR"/*.apk 2>/dev/null | wc -l)
+          echo "=== Số lượng APK đã chuẩn bị: $COUNT ==="
+          ls -lh "$OUT_DIR"
+          if [ "$COUNT" -lt 5 ]; then
+            echo "LỖI: Gradle chưa xuất đủ 5 bản APK. Hãy kiểm tra lại khối splits trong app/build.gradle.kts!"
+            exit 1
           fi
 
       - name: Get Changelog
